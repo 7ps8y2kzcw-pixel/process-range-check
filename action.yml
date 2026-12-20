@@ -1,0 +1,11 @@
+name: Process Range Check
+description: Validate process metrics against predetermined ranges; fail on hard breach.
+inputs:
+  config: {description: Range-check config JSON, required: true}
+  metrics: {description: Metrics JSON, required: true}
+  previous: {description: Previous result JSON for streaks, required: false, default: ''}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: python3 "${{ github.action_path }}/validate.py" --config "${{ inputs.config }}" --metrics "${{ inputs.metrics }}" ${{ inputs.previous && format('--previous {0}', inputs.previous) || '' }} --output range-check-result.json

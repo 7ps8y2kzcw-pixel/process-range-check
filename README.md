@@ -1,0 +1,102 @@
+# Process Range Check
+
+A free GitHub Action that adds deterministic range validation to a process
+that is already working. You declare predetermined acceptable ranges for
+four metric channels; the Action checks actual values against them and
+reports a plain in-range yes/no per channel, a combined state code,
+deviation, breach streak and a checksum. A hard breach fails the job.
+
+It runs entirely in your runner. No hosting, no account, no data leaves
+your repository, no subscription, no lock-in. Your config and results are
+yours.
+
+> Status: early / shadow use recommended. Thresholds are yours to
+> calibrate; example ranges are uncalibrated illustrations, not safety
+> claims. This is not a safety-critical control system.
+
+## How it works
+
+- Four channels (`channel_a` to `channel_d`), each mapping one metric to a
+  predetermined range `[low, high]`. Name the metrics after whatever your
+  process already measures.
+- Actual inside range → `in_range` (digit 1). Below → `below` (0).
+  Above → `above` (2). Missing → `missing` (3), never counted as a pass.
+- With every channel reporting, the four digits form a base-3 state code
+  (81 possible codes; all in range = code 40). If any channel is missing,
+  the code is base-4 (256 possible codes).
+- Output includes per-channel `in_range`, signed deviation (in units of
+  range span), breach streak (if you pass the previous result), and a
+  SHA-256 checksum of the result (a local tamper check, not a signature).
+- A channel marked `"hard": true` that is out of range or missing sets
+  `decision: "fail"` and the Action exits non-zero, failing the job.
+
+## Quick start
+
+1. Add a config, e.g. `range-check.json`:
+
+```json
+{"channels": {
+  "channel_a": {"metric": "error_count",     "range": [0, 0],   "hard": true},
+  "channel_b": {"metric": "failed_tasks",    "range": [0, 2],   "hard": true},
+  "channel_c": {"metric": "stale_seconds",   "range": [0, 300], "hard": false},
+  "channel_d": {"metric": "failed_requests", "range": [0, 1],   "hard": false}}}
+```
+
+2. Have your process write a metrics file, e.g. `metrics.json`:
+
+```json
+{"error_count": 0, "failed_tasks": 1, "stale_seconds": 42, "failed_requests": 0}
+```
+
+3. Add the Action to your workflow (pin a release tag or commit SHA):
+
+```yaml
+permissions:
+  contents: read
+steps:
+  - uses: actions/checkout@v4
+  # ... your existing process writes metrics.json ...
+  - uses: OWNER/process-range-check@v1   # placeholder until published
+    with:
+      config: range-check.json
+      metrics: metrics.json
+```
+
+The result is printed and written to `range-check-result.json`. To track
+breach streaks across runs, pass the previous result file via `previous:`
+(for example restored from cache or an artifact).
+
+## Run locally
+
+```bash
+python3 validate.py --config examples/config.json --metrics examples/metrics.json
+python3 -m unittest discover -s tests -v
+```
+
+Python 3 standard library only. No network calls, no dependencies.
+
+## Free core, optional paid packs
+
+The validator Action is free. Optional one-time paid template packs
+(agent/tool-call, data-pipeline, release, compliance) may be offered
+separately; the core keeps working without them. No subscription is
+required.
+
+## What this is not
+
+- Not an AI judge: no model scores anything; ranges are predetermined.
+- Not monitoring or hosting: it validates numbers you supply, in your
+  runner.
+- Not a substitute for tests or checksums; it is a range check on process
+  metrics you already produce.
+- Missing data is a breach signal, never a silent pass.
+
+## Licence
+
+Apache-2.0. Full text in `LICENSE`, attribution in `NOTICE`.
+Copyright 2026 Chris John Alexander. Paid packs, if offered, are separate
+proprietary works.
+
+## Security / support
+
+See `SECURITY.md` and `SUPPORT.md`.

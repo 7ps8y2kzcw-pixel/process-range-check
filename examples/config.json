@@ -1,0 +1,1 @@
+{"channels":{"channel_a":{"hard":true,"metric":"error_count","range":[0,0]},"channel_b":{"hard":true,"metric":"failed_tasks","range":[0,2]},"channel_c":{"hard":false,"metric":"stale_seconds","range":[0,300]},"channel_d":{"hard":false,"metric":"failed_requests","range":[0,1]}}}
