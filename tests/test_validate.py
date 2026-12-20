@@ -242,6 +242,64 @@ class PreviousValidation(unittest.TestCase):
         previous = {"channel_b": {"streak": 2}}
         self.assertEqual(parse_previous_file(previous), previous)
 
+    def test_seeded_result_roundtrips_and_tampering(self):
+        rng = random.Random(30230)
+        values = (-1, 5, 11, None)
+        previous = {}
+        streaks = [0] * len(CHANNELS)
+        for step in range(64):
+            current = [values[(step + i) % len(values)] if step < 4
+                       else values[(step + i) % 3] if step < 7
+                       else rng.choice(values) for i in range(len(CHANNELS))]
+            with self.subTest(step=step, current=current):
+                result = validate(CFG, dict(zip((c + "_value" for c in CHANNELS), current)),
+                                  previous)
+                digits = [0 if value == -1 else 1 if value == 5 else
+                          2 if value == 11 else 3 for value in current]
+                base = 4 if 3 in digits else 3
+                streaks = [0 if value == 5 else streak + 1
+                           for value, streak in zip(current, streaks)]
+                self.assertEqual(result["digits"], digits)
+                self.assertEqual(result["state_space"], base ** len(CHANNELS))
+                self.assertEqual(result["state_code"],
+                                 sum(digit * base ** (len(CHANNELS) - i - 1)
+                                     for i, digit in enumerate(digits)))
+                self.assertEqual([entry["streak"] for entry in result["channels"]], streaks)
+
+                restored = json.loads(json.dumps(result))
+                checksum = restored.pop("checksum")
+                self.assertEqual(checksum, hashlib.sha256(
+                    json.dumps(restored, sort_keys=True, allow_nan=False).encode()).hexdigest())
+                restored["checksum"] = checksum
+                previous = parse_previous_file(restored)
+                self.assertEqual(previous, {channel: {"streak": streak}
+                                            for channel, streak in zip(CHANNELS, streaks)})
+
+                tampered = copy.deepcopy(restored)
+                tampered["channels"][0]["streak"] += 1
+                tampered_checksum = tampered.pop("checksum")
+                self.assertNotEqual(tampered_checksum, hashlib.sha256(
+                    json.dumps(tampered, sort_keys=True, allow_nan=False).encode()).hexdigest())
+
+        for tamper in ("negative", "bool", "missing", "unknown", "duplicate", "not_object"):
+            with self.subTest(tamper=tamper):
+                tampered = copy.deepcopy(result)
+                entry = tampered["channels"][0]
+                if tamper == "negative":
+                    entry["streak"] = -1
+                elif tamper == "bool":
+                    entry["streak"] = True
+                elif tamper == "missing":
+                    del entry["streak"]
+                elif tamper == "unknown":
+                    entry["channel"] = "channel_z"
+                elif tamper == "duplicate":
+                    tampered["channels"].append(copy.deepcopy(entry))
+                else:
+                    tampered["channels"][0] = "invalid"
+                with self.assertRaises(InvalidInput):
+                    parse_previous_file(tampered)
+
 class NumericEdges(unittest.TestCase):
     def test_seeded_boundary_sweep(self):
         rng = random.Random(22022)
@@ -319,6 +377,38 @@ class CliRobustness(unittest.TestCase):
                 args += ["--previous", paths["p.json"]]
             p = subprocess.run(args, capture_output=True, text=True)
             return p.returncode, json.loads(p.stdout)
+    def test_cli_result_file_roundtrip_and_tamper(self):
+        with tempfile.TemporaryDirectory() as d:
+            config = os.path.join(d, "config.json")
+            current = os.path.join(d, "metrics.json")
+            previous = os.path.join(d, "result.json")
+            with open(config, "w") as f:
+                json.dump(CFG, f)
+            with open(current, "w") as f:
+                json.dump(metrics(channel_a_value=11, channel_b_value=-1), f)
+            args = [sys.executable, os.path.join(os.path.dirname(__file__), "..", "validate.py"),
+                    "--config", config, "--metrics", current]
+            first = subprocess.run(args + ["--output", previous], capture_output=True, text=True)
+            self.assertEqual(first.returncode, 1)
+            with open(previous) as f:
+                result = json.load(f)
+            self.assertEqual(result, json.loads(first.stdout))
+
+            with open(current, "w") as f:
+                json.dump(metrics(channel_a_value=11, channel_c_value=None), f)
+            second = subprocess.run(args + ["--previous", previous], capture_output=True, text=True)
+            replayed = json.loads(second.stdout)
+            self.assertEqual((second.returncode, replayed["outcome"]), (2, "INVALID"))
+            self.assertEqual([entry["streak"] for entry in replayed["channels"]], [2, 0, 1, 0])
+            self.assertEqual((replayed["digits"], replayed["state_space"], replayed["state_code"]),
+                             ([2, 1, 3, 1], 256, 157))
+
+            result["channels"][0]["streak"] = -1
+            with open(previous, "w") as f:
+                json.dump(result, f)
+            rejected = subprocess.run(args + ["--previous", previous], capture_output=True, text=True)
+            self.assertEqual((rejected.returncode, json.loads(rejected.stdout)["outcome"]),
+                             (2, "INVALID"))
     def test_json_file_encodings(self):
         cfg = copy.deepcopy(CFG)
         cfg["channels"]["channel_a"]["unit"] = "café\ufeff"
