@@ -276,13 +276,39 @@ class CliRobustness(unittest.TestCase):
             paths = {}
             for name, text in files.items():
                 paths[name] = os.path.join(d, name)
-                open(paths[name], "w").write(text)
+                with open(paths[name], "wb") as file:
+                    file.write(text if isinstance(text, bytes) else text.encode("utf-8"))
             args = [sys.executable, os.path.join(os.path.dirname(__file__), "..", "validate.py"),
                     "--config", paths["c.json"], "--metrics", paths["m.json"]]
             if "p.json" in paths:
                 args += ["--previous", paths["p.json"]]
             p = subprocess.run(args, capture_output=True, text=True)
             return p.returncode, json.loads(p.stdout)
+    def test_json_file_encodings(self):
+        cfg = copy.deepcopy(CFG)
+        cfg["channels"]["channel_a"]["unit"] = "café\ufeff"
+        files = {"c.json": json.dumps(cfg, ensure_ascii=False),
+                 "m.json": json.dumps(metrics()), "p.json": "{}"}
+        code, result = self.run_cli_files(files)
+        self.assertEqual((code, result["outcome"]), (0, "PASS"))
+        self.assertEqual(result["channels"][0]["unit"], "café\ufeff")
+        for name, label in (("c.json", "config"), ("m.json", "metrics"),
+                            ("p.json", "previous")):
+            text = files[name]
+            for encoding, raw in (
+                    ("bom", b"\xef\xbb\xbf" + text.encode("utf-8")),
+                    ("invalid utf-8", text.encode("utf-8") + b"\xff"),
+                    ("truncated utf-8", text.encode("utf-8") + b"\xc3"),
+                    ("utf-16", text.encode("utf-16")),
+                    ("utf-32", text.encode("utf-32")),
+                    ("utf-16 without bom", text.encode("utf-16-le"))):
+                with self.subTest(file=name, encoding=encoding):
+                    code, result = self.run_cli_files({**files, name: raw})
+                    self.assertEqual((code, result["outcome"], result["exit_code"]),
+                                     (2, "INVALID", 2))
+                    self.assertIn(label, result["error"])
+                    if encoding == "bom":
+                        self.assertIn("UTF-8 BOM", result["error"])
     def test_duplicate_json_keys_invalid(self):
         cfg = json.dumps(CFG)
         m = json.dumps(metrics())

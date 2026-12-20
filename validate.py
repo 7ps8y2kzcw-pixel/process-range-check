@@ -208,6 +208,8 @@ def _load_json(path, label):
         raise InvalidInput(f"{label} file unreadable: {e.strerror or e}")
     if len(raw) > MAX_INPUT_BYTES:
         raise InvalidInput(f"{label} file exceeds {MAX_INPUT_BYTES} byte input limit")
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raise InvalidInput(f"{label} file must not start with a UTF-8 BOM")
     try:
         return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
     except UnicodeDecodeError:

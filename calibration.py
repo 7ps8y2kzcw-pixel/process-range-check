@@ -62,7 +62,10 @@ def main(argv=None):
 
     try:
         with open(args.samples, encoding="utf-8") as samples_file:
-            samples = json.load(samples_file)
+            samples_text = samples_file.read()
+        if samples_text.startswith("\ufeff"):
+            raise ValueError("samples file must not start with a UTF-8 BOM")
+        samples = json.loads(samples_text)
         ceiling = json.loads(args.ceiling)
         summary = summarize_samples(samples, ceiling)
     except (OSError, UnicodeError, ValueError, RecursionError) as error:

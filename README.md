@@ -118,6 +118,16 @@ python3 calibration.py --samples samples.json --ceiling 5
 The CLI prints a deterministic JSON summary. Invalid or empty input exits
 nonzero with an error on stderr.
 
+## JSON encoding compatibility
+
+Config, metrics, previous-result and calibration samples files must be
+UTF-8 JSON without a leading BOM. A UTF-8 BOM, invalid UTF-8 or another
+encoding such as UTF-16 is rejected, not stripped or converted. The
+validator returns `INVALID` (exit 2); calibration exits 2 with an error on
+stderr. This preserves the existing BOM rejection; producers that add a
+BOM must write UTF-8 without it. Non-ASCII UTF-8 text inside JSON strings
+remains supported.
+
 ## Free core, optional paid packs
 
 The validator Action is free. Optional one-time paid template packs

@@ -70,8 +70,9 @@ class CalibrationCli(unittest.TestCase):
     def run_cli(self, samples_text, ceiling="5"):
         with tempfile.TemporaryDirectory() as directory:
             samples_path = os.path.join(directory, "samples.json")
-            with open(samples_path, "w", encoding="utf-8") as samples_file:
-                samples_file.write(samples_text)
+            with open(samples_path, "wb") as samples_file:
+                samples_file.write(samples_text if isinstance(samples_text, bytes)
+                                   else samples_text.encode("utf-8"))
             return subprocess.run(
                 [sys.executable, os.path.join(os.path.dirname(__file__), "..", "calibration.py"),
                  "--samples", samples_path, "--ceiling", ceiling],
@@ -92,6 +93,23 @@ class CalibrationCli(unittest.TestCase):
         self.assertNotEqual(process.returncode, 0)
         self.assertEqual(process.stdout, "")
         self.assertIn("non-empty list", process.stderr)
+
+    def test_sample_file_encodings(self):
+        for encoding, raw in (
+                ("bom", b"\xef\xbb\xbf[1, 2]"),
+                ("invalid utf-8", b"[1, 2]\xff"),
+                ("truncated utf-8", b"[1, 2]\xc3"),
+                ("utf-16", "[1, 2]".encode("utf-16")),
+                ("utf-32", "[1, 2]".encode("utf-32")),
+                ("utf-16 without bom", "[1, 2]".encode("utf-16-le"))):
+            with self.subTest(encoding=encoding):
+                process = self.run_cli(raw)
+                self.assertEqual(process.returncode, 2)
+                self.assertEqual(process.stdout, "")
+                self.assertIn("error:", process.stderr)
+                self.assertNotIn("Traceback", process.stderr)
+                if encoding == "bom":
+                    self.assertIn("UTF-8 BOM", process.stderr)
 
     def test_invalid_input_and_ceiling_are_not_coerced(self):
         for samples, ceiling in (("{not json", "5"), ('["1"]', "5"),
