@@ -280,6 +280,9 @@ class PreviousValidation(unittest.TestCase):
                 tampered_checksum = tampered.pop("checksum")
                 self.assertNotEqual(tampered_checksum, hashlib.sha256(
                     json.dumps(tampered, sort_keys=True, allow_nan=False).encode()).hexdigest())
+                tampered["checksum"] = tampered_checksum
+                with self.assertRaisesRegex(InvalidInput, "checksum"):
+                    parse_previous_file(tampered)
 
         for tamper in ("negative", "bool", "missing", "unknown", "duplicate", "not_object"):
             with self.subTest(tamper=tamper):
@@ -297,8 +300,12 @@ class PreviousValidation(unittest.TestCase):
                     tampered["channels"].append(copy.deepcopy(entry))
                 else:
                     tampered["channels"][0] = "invalid"
-                with self.assertRaises(InvalidInput):
+                del tampered["checksum"]
+                tampered["checksum"] = hashlib.sha256(
+                    json.dumps(tampered, sort_keys=True, allow_nan=False).encode()).hexdigest()
+                with self.assertRaises(InvalidInput) as error:
                     parse_previous_file(tampered)
+                self.assertNotIn("checksum", str(error.exception))
 
 class NumericEdges(unittest.TestCase):
     def test_seeded_boundary_sweep(self):
@@ -403,12 +410,15 @@ class CliRobustness(unittest.TestCase):
             self.assertEqual((replayed["digits"], replayed["state_space"], replayed["state_code"]),
                              ([2, 1, 3, 1], 256, 157))
 
-            result["channels"][0]["streak"] = -1
+            with open(current, "w") as f:
+                json.dump(metrics(), f)
+            result["channels"][0]["streak"] += 1
             with open(previous, "w") as f:
                 json.dump(result, f)
             rejected = subprocess.run(args + ["--previous", previous], capture_output=True, text=True)
             self.assertEqual((rejected.returncode, json.loads(rejected.stdout)["outcome"]),
                              (2, "INVALID"))
+            self.assertIn("checksum", json.loads(rejected.stdout)["error"])
     def test_json_file_encodings(self):
         cfg = copy.deepcopy(CFG)
         cfg["channels"]["channel_a"]["unit"] = "café\ufeff"
