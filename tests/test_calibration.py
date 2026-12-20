@@ -23,6 +23,21 @@ class CalibrationSummary(unittest.TestCase):
             "headroom": 0, "has_zero": False, "all_zero": False,
         })
 
+    def test_mixed_integer_float_headroom(self):
+        difference = float(int(1e30) - 10 ** 30)
+        for sample, ceiling, expected in (
+                (1e30, 10 ** 30, -difference),
+                (10 ** 30, 1e30, difference),
+                (float(2 ** 53), 2 ** 53 + 1, 1.0),
+                (2 ** 53 + 1, float(2 ** 53), -1.0),
+                (1.5, 2, 0.5),
+                (1, 1.5, 0.5)):
+            with self.subTest(sample=sample, ceiling=ceiling):
+                self.assertEqual(summarize_samples([sample], ceiling)["headroom"],
+                                 expected)
+        self.assertEqual(math.copysign(1, summarize_samples([0], -0.0)["headroom"]),
+                         -1)
+
     def test_all_zero(self):
         result = summarize_samples([0, 0.0, -0.0], 1)
         self.assertTrue(result["has_zero"])
@@ -43,8 +58,12 @@ class CalibrationSummary(unittest.TestCase):
 
     def test_extreme_arithmetic(self):
         self.assertEqual(summarize_samples([1e308, 1e308], 1e308)["median"], 1e308)
-        with self.assertRaises(ValueError):
-            summarize_samples([-1e308], 1e308)
+        for sample, ceiling in ((-1e308, 1e308),
+                                (-1e308, 10 ** 308),
+                                (-(10 ** 308), 1e308)):
+            with self.subTest(sample=sample, ceiling=ceiling):
+                with self.assertRaisesRegex(ValueError, "headroom is not representable"):
+                    summarize_samples([sample], ceiling)
 
 
 if __name__ == "__main__":
