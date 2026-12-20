@@ -175,6 +175,28 @@ class PreviousValidation(unittest.TestCase):
         self.assertEqual(r["channels"][1]["streak"], 0)
 
 class NumericEdges(unittest.TestCase):
+    def test_hard_zero_width_range_deviations(self):
+        cfg = cfg_with("channel_a", range=[2, 2], hard=True)
+        cases = (
+            (2, "PASS", "in_range", 0),
+            (1.9, "BREACH", "below", -1),
+            (2.1, "BREACH", "above", 1),
+        )
+        for value, outcome, status, deviation_sign in cases:
+            with self.subTest(value=value):
+                result = validate(cfg, metrics(channel_a_value=value))
+                channel = result["channels"][0]
+                self.assertEqual(result["outcome"], outcome)
+                self.assertEqual(channel["status"], status)
+                self.assertEqual(channel["hard_breach"], outcome == "BREACH")
+                self.assertTrue(math.isfinite(channel["deviation"]))
+                if deviation_sign == 0:
+                    self.assertEqual(channel["deviation"], 0)
+                elif deviation_sign < 0:
+                    self.assertLess(channel["deviation"], 0)
+                else:
+                    self.assertGreater(channel["deviation"], 0)
+
     def test_extreme_range_width_invalid(self):
         with self.assertRaises(InvalidInput):
             validate(cfg_with("channel_a", range=[-1e308, 1e308]), metrics())
