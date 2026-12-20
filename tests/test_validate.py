@@ -1,4 +1,4 @@
-import copy, json, math, os, subprocess, sys, tempfile, unittest
+import copy, json, math, os, random, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from validate import validate, parse_previous_file, CHANNELS, InvalidInput, MAX_INPUT_BYTES
 
@@ -208,6 +208,37 @@ class PreviousValidation(unittest.TestCase):
              "channel_c": ("below", 1), "channel_d": ("in_range", 0)})
 
 class NumericEdges(unittest.TestCase):
+    def test_seeded_boundary_sweep(self):
+        rng = random.Random(22022)
+        ranges = ((-100, -10), (-5, 5), (0, 10), (0.25, 0.75),
+                  (-3.5, -3.5), (0, 0), (2, 2))
+        for lo, hi in ranges:
+            scale = max(hi - lo, 1)
+            cases = (
+                (lo - scale * rng.randint(1, 1000) / 1000, "below", -1),
+                (lo - scale / 1000, "below", -1),
+                (lo, "in_range", 0),
+                (lo + (hi - lo) * rng.randint(1, 999) / 1000, "in_range", 0),
+                (hi, "in_range", 0),
+                (hi + scale / 1000, "above", 1),
+                (hi + scale * rng.randint(1, 1000) / 1000, "above", 1),
+            )
+            for hard in (True, False):
+                cfg = cfg_with("channel_a", range=[lo, hi], hard=hard)
+                for value, status, sign in cases:
+                    with self.subTest(lo=lo, hi=hi, hard=hard, value=value):
+                        result = validate(cfg, metrics(channel_a_value=value))
+                        channel = result["channels"][0]
+                        breach = hard and status != "in_range"
+                        self.assertEqual((result["outcome"], result["exit_code"]),
+                                         ("BREACH", 1) if breach else ("PASS", 0))
+                        self.assertEqual(channel["status"], status)
+                        self.assertEqual(channel["in_range"], status == "in_range")
+                        self.assertEqual(channel["hard_breach"], breach)
+                        self.assertTrue(math.isfinite(channel["deviation"]))
+                        self.assertEqual((channel["deviation"] > 0) -
+                                         (channel["deviation"] < 0), sign)
+
     def test_hard_zero_width_range_deviations(self):
         cfg = cfg_with("channel_a", range=[2, 2], hard=True)
         cases = (
