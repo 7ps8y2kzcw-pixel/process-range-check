@@ -30,6 +30,11 @@ yours.
 - A channel marked `"hard": true` that is out of range is a `BREACH`
   (exit 1). Missing required metrics produce `INVALID` and exit code 2,
   regardless of whether their channels are marked hard or soft.
+- Extra, unconfigured metrics are validated but not evaluated: a finite
+  number or `null` leaves the result unchanged. Invalid values (including
+  booleans, strings, arrays, objects and non-finite numbers) produce
+  `INVALID` (exit 2); they are never coerced. All metric names must be
+  non-empty strings.
 
 ## Quick start
 

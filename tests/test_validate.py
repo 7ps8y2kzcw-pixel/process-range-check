@@ -111,6 +111,20 @@ class StrictMetrics(unittest.TestCase):
         for bad in (True, "5", math.nan, math.inf):
             with self.assertRaises(InvalidInput):
                 validate(CFG, metrics(channel_a_value=bad))
+    def test_valid_extra_metrics_do_not_change_result(self):
+        for configured in (metrics(), metrics(channel_a_value=99),
+                           {k: v for k, v in metrics().items() if k != "channel_d_value"}):
+            expected = validate(CFG, configured)
+            for extra in (-1e100, 0, 1.5, None):
+                with self.subTest(outcome=expected["outcome"], extra=extra):
+                    self.assertEqual(validate(CFG, {**configured, "extra": extra}), expected)
+    def test_invalid_extra_metrics_rejected(self):
+        for bad in (True, False, "5", [], {}, math.nan, math.inf, -math.inf):
+            with self.subTest(extra=bad):
+                with self.assertRaises(InvalidInput):
+                    validate(CFG, metrics(extra=bad))
+        with self.assertRaises(InvalidInput):
+            validate(CFG, {**metrics(), "": 5})
     def test_metrics_must_be_object(self):
         with self.assertRaises(InvalidInput):
             validate(CFG, [1, 2, 3])
@@ -136,6 +150,18 @@ class Cli(unittest.TestCase):
         self.assertEqual((code, r["outcome"]), (2, "INVALID"))
         code, r = self.run_cli(json.dumps(CFG), json.dumps({"channel_a_value": 5}))
         self.assertEqual((code, r["outcome"]), (2, "INVALID"))
+    def test_cli_extra_metrics(self):
+        cfg = json.dumps(CFG)
+        code, expected = self.run_cli(cfg, json.dumps(metrics()))
+        self.assertEqual(code, 0)
+        code, result = self.run_cli(cfg, json.dumps(metrics(extra=42)))
+        self.assertEqual((code, result), (0, expected))
+        for bad in (True, "5", [], {}, math.nan, math.inf, -math.inf):
+            with self.subTest(extra=bad):
+                code, result = self.run_cli(cfg, json.dumps(metrics(extra=bad)))
+                self.assertEqual((code, result["outcome"], result["exit_code"]),
+                                 (2, "INVALID", 2))
+                self.assertIn("extra", result["error"])
     def test_action_yml_no_shell_interpolation(self):
         text = open(os.path.join(os.path.dirname(__file__), "..", "action.yml")).read()
         run_block = text.split("run: |", 1)[1]
