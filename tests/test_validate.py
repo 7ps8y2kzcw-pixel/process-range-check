@@ -44,6 +44,19 @@ class Outcome(unittest.TestCase):
             self.assertEqual(validate(CFG, metrics(channel_a_value=v))["outcome"], "PASS")
         for v in (-0.001, 10.001):
             self.assertEqual(validate(CFG, metrics(channel_a_value=v))["outcome"], "BREACH")
+    def test_external_api_latency_hard_upper_bound(self):
+        cfg = cfg_with("channel_a", metric="external_api_latency", unit="seconds",
+                       range=[0, 5.0], hard=True)
+        m = metrics()
+        del m["channel_a_value"]
+        m["external_api_latency"] = 11.171
+        result = validate(cfg, m)
+        self.assertEqual((result["outcome"], result["exit_code"]), ("BREACH", 1))
+        self.assertEqual(result["channels"][0]["actual"], 11.171)
+
+        m["external_api_latency"] = 5.0
+        result = validate(cfg, m)
+        self.assertEqual((result["outcome"], result["exit_code"]), ("PASS", 0))
     def test_streak_and_reset(self):
         r = validate(CFG, metrics(channel_b_value=99), {"channel_b": {"streak": 2}})
         self.assertEqual(r["channels"][1]["streak"], 3)
