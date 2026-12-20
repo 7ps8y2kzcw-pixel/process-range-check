@@ -140,3 +140,39 @@ independently, no network or GitHub Actions needed:
 ```bash
 python3 conformance/run_conformance.py
 ```
+
+## 5-minute quickstart
+
+Already have a process that works — a CI job, a data pipeline, an agent
+loop? Add a deterministic range check beside it, without replacing your
+existing observability (it complements tools like OpenTelemetry or
+LangGraph; it does not replace them):
+
+1. Pick four numbers your process already produces (error count, failed
+   tasks, staleness seconds, cost, latency...).
+2. Copy `examples/config.json`, set each channel's metric, unit and
+   predetermined acceptable range. Mark the ones that must fail the job
+   `"hard": true`.
+3. Have your process write those numbers to `metrics.json`.
+4. Add one step to your workflow:
+
+```yaml
+permissions:
+  contents: read
+steps:
+  - uses: actions/checkout@v4
+  # ... your existing process writes metrics.json ...
+  - uses: 7ps8y2kzcw-pixel/process-range-check@main  # pin a commit SHA for production
+    with:
+      config: range-check.json
+      metrics: metrics.json
+```
+
+5. Read the result: `PASS` (exit 0), `BREACH` (exit 1, hard channel out
+   of range) or `INVALID` (exit 2, bad config/input or missing metric —
+   never a silent pass), in `range-check-result.json` with per-channel
+   reason, deviation, streak and checksum.
+
+Start in shadow: run it with `continue-on-error: true`, watch a week of
+results, calibrate your ranges, then let hard breaches fail the job.
+Thresholds are yours; the examples are uncalibrated illustrations.
