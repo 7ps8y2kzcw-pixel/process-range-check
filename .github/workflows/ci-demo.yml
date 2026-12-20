@@ -1,0 +1,40 @@
+name: CI demo
+permissions:
+  contents: read
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit and conformance tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Demo PASS (exit 0)
+        uses: ./
+        with:
+          config: examples/config.json
+          metrics: examples/metrics.json
+      - name: Demo BREACH must fail the step (exit 1)
+        id: breach
+        continue-on-error: true
+        uses: ./
+        with:
+          config: examples/config.json
+          metrics: examples/metrics-breach.json
+      - name: Demo INVALID must fail the step (exit 2)
+        id: invalid
+        continue-on-error: true
+        uses: ./
+        with:
+          config: examples/config.json
+          metrics: examples/metrics-invalid.json
+      - name: Verify breach and invalid both failed, result file written
+        shell: bash
+        run: |
+          test "${{ steps.breach.outcome }}" = "failure"
+          test "${{ steps.invalid.outcome }}" = "failure"
+          test -s range-check-result.json
+          cat range-check-result.json
