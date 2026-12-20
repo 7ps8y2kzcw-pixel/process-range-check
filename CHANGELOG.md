@@ -4,6 +4,7 @@
 - Publish-ready package prepared locally. Not yet published.
 - Validator Action: four-channel range check, state code, deviation,
   streak, checksum. Apache-2.0.
+- Consolidated the README quickstarts into one current example.
 
 ## P0 hardening (2026-12-20, unreleased)
 - Strict config validation: config_version, explicit units, range ordering,

@@ -38,7 +38,9 @@ yours.
 
 ## Quick start
 
-1. Add a config, e.g. `range-check.json`:
+1. Copy `examples/config.json` to `range-check.json` and set each metric,
+   explicit unit and predetermined range. Mark channels that must fail the
+   job on a breach `"hard": true`. The example config is:
 
 ```json
 {"config_version": 1, "channels": {
@@ -54,7 +56,8 @@ yours.
 {"error_count": 0, "failed_tasks": 1, "stale_seconds": 42, "failed_requests": 0}
 ```
 
-3. Add the Action to your workflow (pin a release tag or commit SHA):
+3. Add the Action to your workflow. Replace `main` with a pinned full
+   commit SHA for production:
 
 ```yaml
 permissions:
@@ -62,15 +65,21 @@ permissions:
 steps:
   - uses: actions/checkout@v4
   # ... your existing process writes metrics.json ...
-  - uses: OWNER/process-range-check@v1   # placeholder until published
+  - uses: 7ps8y2kzcw-pixel/process-range-check@main
     with:
       config: range-check.json
       metrics: metrics.json
 ```
 
-The result is printed and written to `range-check-result.json`. To track
-breach streaks across runs, pass the previous result file via `previous:`
-(for example restored from cache or an artifact).
+The result is printed and written to `range-check-result.json`: `PASS`
+(exit 0), `BREACH` (exit 1, hard channel out of range), `INVALID` (exit 2,
+invalid config/input or missing metric), or `ERROR` (exit 3, internal error).
+To track breach streaks across runs, pass the previous result file via
+`previous:` (for example restored from cache or an artifact).
+
+Start in shadow with `continue-on-error: true`, observe results and calibrate
+your ranges before letting hard breaches fail the job. The example ranges are
+uncalibrated illustrations.
 
 ## Run locally
 
@@ -126,32 +135,20 @@ proprietary works.
 
 See `SECURITY.md` and `SUPPORT.md`.
 
-## Update 2026-12-20 — P0 hardening (supersedes quick-start config above)
+## Validation and limits
 
-The quick-start config above is superseded: config now requires
-`"config_version": 1` and an explicit `"unit"` per channel. See
-`examples/config.json` for the current canonical example.
-
-- Outcomes are explicit: `PASS` / `BREACH` / `INVALID`, with deterministic
-  exit codes `0` pass, `1` hard breach, `2` invalid config/input or missing
-  metric, `3` internal error. Missing data is `INVALID`, never a pass.
 - Config is strictly validated (units, range ordering, unknown keys,
   duplicate metrics) and never silently corrected. Result JSON carries
   `config_version`, `sample_count`, per-channel `reason`, deviation, streak
   and checksum.
-- Current validation evidence comes from shadow testing. Production
-  reliability has not yet been established. No claim of zero false
-  positives or validated swap-in detection is made.
-
-## Update 2026-12-20 — P0 fixes round 2
-
 - Previous-result files are strictly validated (recognised string channel
   names, no duplicates, non-negative integer streaks) before evaluation;
   malformed history is `INVALID` (exit 2), never a fresh streak.
 - Range widths / deviations that overflow finite arithmetic are `INVALID`.
 - Each JSON input file is limited to 1 MiB (1,048,576 bytes).
-- Quick-start config above is the canonical valid example (the earlier
-  superseded example is retained in the project archive, not here).
+- Current validation evidence comes from shadow testing. Production
+  reliability has not yet been established. No claim of zero false
+  positives or validated swap-in detection is made.
 
 ## Conformance corpus
 
@@ -163,39 +160,3 @@ independently, no network or GitHub Actions needed:
 ```bash
 python3 conformance/run_conformance.py
 ```
-
-## 5-minute quickstart
-
-Already have a process that works — a CI job, a data pipeline, an agent
-loop? Add a deterministic range check beside it, without replacing your
-existing observability (it complements tools like OpenTelemetry or
-LangGraph; it does not replace them):
-
-1. Pick four numbers your process already produces (error count, failed
-   tasks, staleness seconds, cost, latency...).
-2. Copy `examples/config.json`, set each channel's metric, unit and
-   predetermined acceptable range. Mark the ones that must fail the job
-   `"hard": true`.
-3. Have your process write those numbers to `metrics.json`.
-4. Add one step to your workflow:
-
-```yaml
-permissions:
-  contents: read
-steps:
-  - uses: actions/checkout@v4
-  # ... your existing process writes metrics.json ...
-  - uses: 7ps8y2kzcw-pixel/process-range-check@main  # pin a commit SHA for production
-    with:
-      config: range-check.json
-      metrics: metrics.json
-```
-
-5. Read the result: `PASS` (exit 0), `BREACH` (exit 1, hard channel out
-   of range) or `INVALID` (exit 2, bad config/input or missing metric —
-   never a silent pass), in `range-check-result.json` with per-channel
-   reason, deviation, streak and checksum.
-
-Start in shadow: run it with `continue-on-error: true`, watch a week of
-results, calibrate your ranges, then let hard breaches fail the job.
-Thresholds are yours; the examples are uncalibrated illustrations.
