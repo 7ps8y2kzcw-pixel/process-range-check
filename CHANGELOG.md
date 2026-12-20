@@ -20,3 +20,9 @@
   missing-metric terminology standardised (INVALID exit 2, hard or soft).
 - 33 tests (21 prior + 12 new). Integration workflow added for CI exercise
   of PASS/BREACH/INVALID through the composite Action.
+
+## Conformance corpus (2026-12-20, unreleased)
+- Offline conformance corpus v1: 10 fixed cases (PASS/BREACH/INVALID,
+  inclusive boundaries, missing/malformed input, streak increment) with
+  expected outcome/exit/state/streaks and a local runner; corpus SHA-256
+  printed by the runner. 34 tests total.

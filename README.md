@@ -129,3 +129,14 @@ The quick-start config above is superseded: config now requires
 - Each JSON input file is limited to 1 MiB (1,048,576 bytes).
 - Quick-start config above is the canonical valid example (the earlier
   superseded example is retained in the project archive, not here).
+
+## Conformance corpus
+
+`conformance/cases.json` is a frozen, offline set of fixed inputs with
+expected outcome, exit code, state code and streaks (PASS, BREACH and
+INVALID, boundaries, missing/malformed input, streak increment). Verify
+independently, no network or GitHub Actions needed:
+
+```bash
+python3 conformance/run_conformance.py
+```
