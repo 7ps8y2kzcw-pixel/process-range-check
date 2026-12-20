@@ -1,0 +1,38 @@
+name: Scheduled payload check
+# Neutral naming only. Least privilege: read-only token, no secrets.
+# Fixture/contract validation on a schedule: validates the committed
+# sanitised sample payload. This is NOT live monitoring of changing
+# external conditions until a real payload source replaces the sample.
+# logs the status summary. It does not commit results back: scheduled
+# commits would spam history and need write permission. Results go to
+# the run summary and a short-lived artifact instead.
+permissions:
+  contents: read
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      # TODO before production use: pin checkout to a reviewed commit SHA.
+      - uses: actions/checkout@v4
+      - name: Validate sanitised telemetry payload
+        id: check
+        continue-on-error: true
+        uses: ./
+        with:
+          config: examples/config.json
+          metrics: examples/metrics.json
+      - name: Log status summary
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          {
+            echo "## Telemetry monitor"
+            echo "- Validator outcome: $OUTCOME"
+            echo "- Payload: examples/metrics.json (sanitised sample)"
+            if [ -s range-check-result.json ]; then
+              echo '
