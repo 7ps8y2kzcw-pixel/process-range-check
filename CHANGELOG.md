@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased (pre-publish, 2026-12-20)
-- Publish-ready package prepared locally. Not yet published.
+## Public repository and verification (2026-12-20, unreleased)
+- Repository is publicly available; package release status remains unreleased.
+- Added coverage for hard latency limits, hard zero-width ranges, valid and
+  invalid extra metrics, and breach streak increments and resets.
+- Added an offline calibration summary helper; mixed integer/float headroom
+  precision is covered.
+- The offline conformance runner verifies the fixed expected outcomes,
+  exit codes, state codes and streaks.
+
+## Unreleased (2026-12-20)
+- Publish-ready package prepared locally; repository is now public.
 - Validator Action: four-channel range check, state code, deviation,
   streak, checksum. Apache-2.0.
 - Consolidated the README quickstarts into one current example.
