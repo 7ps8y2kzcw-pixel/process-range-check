@@ -108,6 +108,16 @@ list or tuple of finite numbers and a finite numeric ceiling; booleans are
 not numbers. Empty or invalid input, or unrepresentable headroom, raises
 `ValueError`. The helper does not sanitize samples or recommend thresholds.
 
+Run the same summary from the command line with a JSON file containing the
+sample list and a JSON numeric ceiling:
+
+```bash
+python3 calibration.py --samples samples.json --ceiling 5
+```
+
+The CLI prints a deterministic JSON summary. Invalid or empty input exits
+nonzero with an error on stderr.
+
 ## Free core, optional paid packs
 
 The validator Action is free. Optional one-time paid template packs

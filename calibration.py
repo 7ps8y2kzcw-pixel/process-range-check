@@ -1,7 +1,10 @@
 """Offline summaries of sanitized samples; does not change validation thresholds."""
+import argparse
+import json
 import math
 import statistics
 from fractions import Fraction
+import sys
 
 
 def _finite_number(value):
@@ -49,3 +52,26 @@ def summarize_samples(samples, ceiling):
         "has_zero": any(value == 0 for value in ordered),
         "all_zero": all(value == 0 for value in ordered),
     }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Summarize sanitized numeric samples.")
+    parser.add_argument("--samples", required=True, help="path to a JSON list of samples")
+    parser.add_argument("--ceiling", required=True, help="finite numeric ceiling")
+    args = parser.parse_args(argv)
+
+    try:
+        with open(args.samples, encoding="utf-8") as samples_file:
+            samples = json.load(samples_file)
+        ceiling = json.loads(args.ceiling)
+        summary = summarize_samples(samples, ceiling)
+    except (OSError, UnicodeError, ValueError, RecursionError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+    print(json.dumps(summary, sort_keys=True, indent=2, allow_nan=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,4 +1,4 @@
-import math, os, sys, unittest
+import json, math, os, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from calibration import summarize_samples
 
@@ -64,6 +64,43 @@ class CalibrationSummary(unittest.TestCase):
             with self.subTest(sample=sample, ceiling=ceiling):
                 with self.assertRaisesRegex(ValueError, "headroom is not representable"):
                     summarize_samples([sample], ceiling)
+
+
+class CalibrationCli(unittest.TestCase):
+    def run_cli(self, samples_text, ceiling="5"):
+        with tempfile.TemporaryDirectory() as directory:
+            samples_path = os.path.join(directory, "samples.json")
+            with open(samples_path, "w", encoding="utf-8") as samples_file:
+                samples_file.write(samples_text)
+            return subprocess.run(
+                [sys.executable, os.path.join(os.path.dirname(__file__), "..", "calibration.py"),
+                 "--samples", samples_path, "--ceiling", ceiling],
+                capture_output=True, text=True)
+
+    def test_valid_input_prints_deterministic_json(self):
+        process = self.run_cli("[3, 1, 2]")
+        self.assertEqual(process.returncode, 0)
+        self.assertEqual(process.stderr, "")
+        self.assertEqual(json.loads(process.stdout), {
+            "count": 3, "min": 1, "median": 2, "p95": 3, "max": 3,
+            "headroom": 2, "has_zero": False, "all_zero": False,
+        })
+        self.assertEqual(process.stdout, self.run_cli("[3, 1, 2]").stdout)
+
+    def test_empty_input_exits_nonzero_with_clear_error(self):
+        process = self.run_cli("[]")
+        self.assertNotEqual(process.returncode, 0)
+        self.assertEqual(process.stdout, "")
+        self.assertIn("non-empty list", process.stderr)
+
+    def test_invalid_input_and_ceiling_are_not_coerced(self):
+        for samples, ceiling in (("{not json", "5"), ('["1"]', "5"),
+                                 ("[1]", '"5"')):
+            with self.subTest(samples=samples, ceiling=ceiling):
+                process = self.run_cli(samples, ceiling)
+                self.assertNotEqual(process.returncode, 0)
+                self.assertEqual(process.stdout, "")
+                self.assertIn("error:", process.stderr)
 
 
 if __name__ == "__main__":
