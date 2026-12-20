@@ -199,6 +199,13 @@ class PreviousValidation(unittest.TestCase):
         self.assertEqual(r["channels"][1]["streak"], 3)
         r = validate(CFG, metrics(), prev)
         self.assertEqual(r["channels"][1]["streak"], 0)
+    def test_partial_previous_mapping(self):
+        previous = {"channel_a": {"streak": 2}, "channel_b": {"streak": 4}}
+        result = validate(CFG, metrics(channel_a_value=11, channel_c_value=-1), previous)
+        self.assertEqual(
+            {c["channel"]: (c["status"], c["streak"]) for c in result["channels"]},
+            {"channel_a": ("above", 3), "channel_b": ("in_range", 0),
+             "channel_c": ("below", 1), "channel_d": ("in_range", 0)})
 
 class NumericEdges(unittest.TestCase):
     def test_hard_zero_width_range_deviations(self):
