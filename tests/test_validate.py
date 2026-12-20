@@ -368,6 +368,8 @@ class CliRobustness(unittest.TestCase):
             self.assertEqual((replayed["digits"], replayed["state_space"], replayed["state_code"]),
                              ([2, 1, 3, 1], 256, 157))
 
+            with open(current, "w") as f:
+                json.dump(metrics(channel_a_value=11), f)
             result["channels"][0]["streak"] = -1
             with open(previous, "w") as f:
                 json.dump(result, f)
