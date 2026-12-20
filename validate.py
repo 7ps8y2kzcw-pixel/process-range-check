@@ -191,6 +191,14 @@ def _invalid_result(message):
 
 
 def _load_json(path, label):
+    def unique_object(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise InvalidInput(f"{label} file has duplicate JSON key: {key!r}")
+            obj[key] = value
+        return obj
+
     try:
         with open(path, "rb") as f:
             raw = f.read(MAX_INPUT_BYTES + 1)
@@ -201,7 +209,7 @@ def _load_json(path, label):
     if len(raw) > MAX_INPUT_BYTES:
         raise InvalidInput(f"{label} file exceeds {MAX_INPUT_BYTES} byte input limit")
     try:
-        return json.loads(raw.decode("utf-8"))
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
     except UnicodeDecodeError:
         raise InvalidInput(f"{label} file is not valid UTF-8")
     except json.JSONDecodeError as e:

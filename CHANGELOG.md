@@ -1,6 +1,8 @@
 # Changelog
 
 ## Public repository and verification (2026-12-20, unreleased)
+- Config, metrics and previous-result JSON with duplicate object keys at any
+  depth now produce INVALID (exit 2) instead of silently using the last value.
 - Repository is publicly available; package release status remains unreleased.
 - Added coverage for hard latency limits, hard zero-width ranges, valid and
   invalid extra metrics, and breach streak increments and resets.

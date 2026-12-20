@@ -156,6 +156,8 @@ See `SECURITY.md` and `SUPPORT.md`.
   malformed history is `INVALID` (exit 2), never a fresh streak.
 - Range widths / deviations that overflow finite arithmetic are `INVALID`.
 - Each JSON input file is limited to 1 MiB (1,048,576 bytes).
+- Duplicate JSON object keys at any depth in config, metrics or previous-result
+  files are `INVALID` (exit 2); previously the last value was silently used.
 - Current validation evidence comes from shadow testing. Production
   reliability has not yet been established. No claim of zero false
   positives or validated swap-in detection is made.

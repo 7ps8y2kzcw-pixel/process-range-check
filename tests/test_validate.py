@@ -283,6 +283,32 @@ class CliRobustness(unittest.TestCase):
                 args += ["--previous", paths["p.json"]]
             p = subprocess.run(args, capture_output=True, text=True)
             return p.returncode, json.loads(p.stdout)
+    def test_duplicate_json_keys_invalid(self):
+        cfg = json.dumps(CFG)
+        m = json.dumps(metrics())
+        cases = (
+            ("c.json", cfg.replace('"config_version": 1', '"config_version": 2, "config_version": 1'), "config"),
+            ("c.json", cfg.replace('"unit": "count"', '"unit": "other", "unit": "count"', 1), "config"),
+            ("m.json", m.replace('"channel_a_value": 5', '"channel_a_value": 99, "channel_a_value": 5'), "metrics"),
+            ("m.json", m.replace('"channel_a_value": 5', '"channel_a_value": 99, "channel_a_\\u0076alue": 5'), "metrics"),
+            ("m.json", m[:-1] + ', "extra": {"x": 1, "x": 2}}', "metrics"),
+            ("p.json", '{"channel_a": {"streak": 2}, "channel_a": {"streak": 1}}', "previous"),
+            ("p.json", '{"channel_a": {"streak": 2, "streak": 1}}', "previous"),
+            ("p.json", '{"channels": [{"channel": "channel_a", "streak": 2, "streak": 1}]}', "previous"),
+            ("p.json", '{"channels": [], "metadata": {"x": 1, "x": 2}}', "previous"),
+        )
+        for name, text, label in cases:
+            with self.subTest(name=name, text=text):
+                files = {"c.json": cfg, "m.json": m, name: text}
+                code, result = self.run_cli_files(files)
+                self.assertEqual((code, result["outcome"], result["exit_code"]), (2, "INVALID", 2))
+                self.assertIn(label, result["error"])
+                self.assertIn("duplicate", result["error"])
+    def test_valid_json_with_repeated_keys_in_separate_objects(self):
+        files = {"c.json": json.dumps(CFG), "m.json": json.dumps(metrics()),
+                 "p.json": '{"channel_a": {"streak": 1}, "channel_b": {"streak": 2}}'}
+        code, result = self.run_cli_files(files)
+        self.assertEqual((code, result["outcome"]), (0, "PASS"))
     def test_oversized_input_invalid(self):
         big = json.dumps(CFG) + " " * MAX_INPUT_BYTES
         code, r = self.run_cli_files({"c.json": big, "m.json": json.dumps(metrics())})
