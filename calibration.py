@@ -1,6 +1,7 @@
 """Offline summaries of sanitized samples; does not change validation thresholds."""
 import math
 import statistics
+from fractions import Fraction
 
 
 def _finite_number(value):
@@ -28,7 +29,14 @@ def summarize_samples(samples, ceiling):
         median = ordered[(len(ordered) - 1) // 2] / 2 + ordered[len(ordered) // 2] / 2
     if not _finite_number(median):
         median = ordered[(len(ordered) - 1) // 2] / 2 + ordered[len(ordered) // 2] / 2
-    headroom = ceiling - ordered[-1]
+    if isinstance(ceiling, int) != isinstance(ordered[-1], int):
+        difference = Fraction(ceiling) - Fraction(ordered[-1])
+        try:
+            headroom = float(difference) if difference else ceiling - ordered[-1]
+        except OverflowError:
+            raise ValueError("headroom is not representable as a finite number") from None
+    else:
+        headroom = ceiling - ordered[-1]
     if not _finite_number(headroom):
         raise ValueError("headroom is not representable as a finite number")
     return {
