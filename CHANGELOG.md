@@ -1,6 +1,8 @@
 # Changelog
 
 ## Public repository and verification (2026-12-20, unreleased)
+- Previous-result objects with `channels` now require a matching checksum;
+  unsigned empty and channel-to-streak mappings remain supported.
 - Documented and tested the existing UTF-8-only, no-leading-BOM policy for
   config, metrics, previous-result and calibration samples files.
 - Config, metrics and previous-result JSON with duplicate object keys at any

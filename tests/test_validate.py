@@ -1,4 +1,4 @@
-import copy, json, math, os, random, subprocess, sys, tempfile, unittest
+import copy, hashlib, json, math, os, random, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from validate import validate, parse_previous_file, CHANNELS, InvalidInput, MAX_INPUT_BYTES
 
@@ -15,6 +15,12 @@ def cfg_with(channel, **spec_over):
     cfg = copy.deepcopy(CFG)
     cfg["channels"][channel].update(spec_over)
     return cfg
+
+def previous_with_channels(entries):
+    previous = {"channels": entries}
+    previous["checksum"] = hashlib.sha256(
+        json.dumps(previous, sort_keys=True, allow_nan=False).encode()).hexdigest()
+    return previous
 
 class Outcome(unittest.TestCase):
     def test_all_in_range_pass(self):
@@ -171,16 +177,16 @@ class Cli(unittest.TestCase):
 class PreviousValidation(unittest.TestCase):
     def test_list_channel_name_invalid(self):
         with self.assertRaises(InvalidInput):
-            parse_previous_file({"channels": [{"channel": ["channel_a"], "streak": 2}]})
+            parse_previous_file(previous_with_channels([{"channel": ["channel_a"], "streak": 2}]))
     def test_unknown_channel_invalid(self):
         with self.assertRaises(InvalidInput):
-            parse_previous_file({"channels": [{"channel": "channel_z", "streak": 1}]})
+            parse_previous_file(previous_with_channels([{"channel": "channel_z", "streak": 1}]))
         with self.assertRaises(InvalidInput):
             validate(CFG, metrics(), {"channel_z": {"streak": 1}})
     def test_duplicate_channel_invalid(self):
         with self.assertRaises(InvalidInput):
-            parse_previous_file({"channels": [{"channel": "channel_a", "streak": 1},
-                                              {"channel": "channel_a", "streak": 2}]})
+            parse_previous_file(previous_with_channels([{"channel": "channel_a", "streak": 1},
+                                                       {"channel": "channel_a", "streak": 2}]))
     def test_negative_streak_invalid_even_when_passing(self):
         with self.assertRaises(InvalidInput):
             validate(CFG, metrics(), {"channel_b": {"streak": -1}})
@@ -193,8 +199,14 @@ class PreviousValidation(unittest.TestCase):
         for entry in ({}, {"streak": True}, {"streak": 1.5}, "x"):
             with self.assertRaises(InvalidInput):
                 validate(CFG, metrics(), {"channel_a": entry})
+        for streak in (-1, True, 1.5):
+            with self.subTest(streak=streak), self.assertRaises(InvalidInput):
+                parse_previous_file(previous_with_channels([{"channel": "channel_a", "streak": streak}]))
+    def test_previous_channels_must_be_list(self):
+        with self.assertRaises(InvalidInput):
+            parse_previous_file(previous_with_channels({}))
     def test_valid_previous_restores_and_resets(self):
-        prev = parse_previous_file({"channels": [{"channel": "channel_b", "streak": 2}]})
+        prev = parse_previous_file(previous_with_channels([{"channel": "channel_b", "streak": 2}]))
         r = validate(CFG, metrics(channel_b_value=99), prev)
         self.assertEqual(r["channels"][1]["streak"], 3)
         r = validate(CFG, metrics(), prev)
@@ -206,6 +218,29 @@ class PreviousValidation(unittest.TestCase):
             {c["channel"]: (c["status"], c["streak"]) for c in result["channels"]},
             {"channel_a": ("above", 3), "channel_b": ("in_range", 0),
              "channel_c": ("below", 1), "channel_d": ("in_range", 0)})
+    def test_previous_result_checksum(self):
+        previous = validate(CFG, metrics(channel_b_value=99))
+        self.assertEqual(parse_previous_file(previous)["channel_b"], {"streak": 1})
+        for change in ("streak", "other field", "checksum", "missing", "non-string", "nan"):
+            altered = copy.deepcopy(previous)
+            if change == "streak":
+                altered["channels"][1]["streak"] = 42
+            elif change == "other field":
+                altered["outcome"] = "BREACH"
+            elif change == "checksum":
+                altered["checksum"] = "0" * 64
+            elif change == "missing":
+                del altered["checksum"]
+            elif change == "non-string":
+                altered["checksum"] = None
+            else:
+                altered["extra"] = math.nan
+            with self.subTest(change=change), self.assertRaises(InvalidInput):
+                parse_previous_file(altered)
+    def test_legacy_previous_formats(self):
+        self.assertEqual(parse_previous_file({}), {})
+        previous = {"channel_b": {"streak": 2}}
+        self.assertEqual(parse_previous_file(previous), previous)
 
 class NumericEdges(unittest.TestCase):
     def test_seeded_boundary_sweep(self):
@@ -342,8 +377,29 @@ class CliRobustness(unittest.TestCase):
     def test_cli_previous_list_channel_invalid_exit2(self):
         code, r = self.run_cli_files({
             "c.json": json.dumps(CFG), "m.json": json.dumps(metrics()),
-            "p.json": json.dumps({"channels": [{"channel": ["channel_a"], "streak": 2}]})})
+            "p.json": json.dumps(previous_with_channels([{"channel": ["channel_a"], "streak": 2}]))})
         self.assertEqual((code, r["outcome"]), (2, "INVALID"))
+    def test_cli_previous_checksum_and_legacy_formats(self):
+        previous = validate(CFG, metrics(channel_b_value=99))
+        files = {"c.json": json.dumps(CFG), "m.json": json.dumps(metrics(channel_b_value=99))}
+        for history, expected_streak in ((previous, 2), ({}, 1),
+                                         ({"channel_b": {"streak": 2}}, 3)):
+            with self.subTest(history=history):
+                code, result = self.run_cli_files({**files, "p.json": json.dumps(history)})
+                self.assertEqual((code, result["outcome"], result["channels"][1]["streak"]),
+                                 (0, "PASS", expected_streak))
+        for change in ("streak", "checksum", "missing"):
+            altered = copy.deepcopy(previous)
+            if change == "streak":
+                altered["channels"][1]["streak"] = 42
+            elif change == "checksum":
+                altered["checksum"] = "0" * 64
+            else:
+                del altered["checksum"]
+            with self.subTest(change=change):
+                code, result = self.run_cli_files({**files, "p.json": json.dumps(altered)})
+                self.assertEqual((code, result["outcome"], result["exit_code"]), (2, "INVALID", 2))
+                self.assertIn("checksum", result["error"])
     def test_readme_canonical_example_executes(self):
         root = os.path.join(os.path.dirname(__file__), "..")
         cfg = json.load(open(os.path.join(root, "examples", "config.json")))
