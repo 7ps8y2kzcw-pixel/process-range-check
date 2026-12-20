@@ -81,6 +81,24 @@ python3 -m unittest discover -s tests -v
 
 Python 3 standard library only. No network calls, no dependencies.
 
+## Calibration summary
+
+For already sanitized samples, the optional offline helper reports descriptive
+statistics without changing any configured ranges or validator behavior:
+
+```python
+from calibration import summarize_samples
+summary = summarize_samples([0, 1, 2, 3], ceiling=5)
+```
+
+It returns `count`, `min`, `median` (middle value, or mean of the two middle
+values), `p95` (nearest-rank: sorted value at rank `ceil(0.95 * count)`),
+`max`, and `headroom` (ceiling minus max; negative when exceeded).
+`has_zero` and `all_zero` flag zero-valued samples. Input must be a non-empty
+list or tuple of finite numbers and a finite numeric ceiling; booleans are
+not numbers. Empty or invalid input, or unrepresentable headroom, raises
+`ValueError`. The helper does not sanitize samples or recommend thresholds.
+
 ## Free core, optional paid packs
 
 The validator Action is free. Optional one-time paid template packs
