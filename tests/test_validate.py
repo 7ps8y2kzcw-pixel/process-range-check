@@ -1,6 +1,6 @@
 import copy, json, math, os, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from validate import validate, CHANNELS, InvalidInput
+from validate import validate, parse_previous_file, CHANNELS, InvalidInput, MAX_INPUT_BYTES
 
 CFG = {"config_version": 1, "channels": {
     c: {"metric": c + "_value", "unit": "count", "range": [0, 10], "hard": c == "channel_a"}
@@ -128,6 +128,80 @@ class Cli(unittest.TestCase):
         run_block = text.split("run: |", 1)[1]
         self.assertNotIn("${{", run_block)
         self.assertNotIn("uses:", text)  # no sub-actions/deps to pin
+
+class PreviousValidation(unittest.TestCase):
+    def test_list_channel_name_invalid(self):
+        with self.assertRaises(InvalidInput):
+            parse_previous_file({"channels": [{"channel": ["channel_a"], "streak": 2}]})
+    def test_unknown_channel_invalid(self):
+        with self.assertRaises(InvalidInput):
+            parse_previous_file({"channels": [{"channel": "channel_z", "streak": 1}]})
+        with self.assertRaises(InvalidInput):
+            validate(CFG, metrics(), {"channel_z": {"streak": 1}})
+    def test_duplicate_channel_invalid(self):
+        with self.assertRaises(InvalidInput):
+            parse_previous_file({"channels": [{"channel": "channel_a", "streak": 1},
+                                              {"channel": "channel_a", "streak": 2}]})
+    def test_negative_streak_invalid_even_when_passing(self):
+        with self.assertRaises(InvalidInput):
+            validate(CFG, metrics(), {"channel_b": {"streak": -1}})
+    def test_previous_empty_list_invalid(self):
+        with self.assertRaises(InvalidInput):
+            parse_previous_file([])
+        with self.assertRaises(InvalidInput):
+            validate(CFG, metrics(), [])
+    def test_missing_or_bool_streak_invalid(self):
+        for entry in ({}, {"streak": True}, {"streak": 1.5}, "x"):
+            with self.assertRaises(InvalidInput):
+                validate(CFG, metrics(), {"channel_a": entry})
+    def test_valid_previous_restores_and_resets(self):
+        prev = parse_previous_file({"channels": [{"channel": "channel_b", "streak": 2}]})
+        r = validate(CFG, metrics(channel_b_value=99), prev)
+        self.assertEqual(r["channels"][1]["streak"], 3)
+        r = validate(CFG, metrics(), prev)
+        self.assertEqual(r["channels"][1]["streak"], 0)
+
+class NumericEdges(unittest.TestCase):
+    def test_extreme_range_width_invalid(self):
+        with self.assertRaises(InvalidInput):
+            validate(cfg_with("channel_a", range=[-1e308, 1e308]), metrics())
+    def test_extreme_deviation_invalid_not_crash(self):
+        # span finite but deviation overflows: range width tiny, actual huge
+        cfg = cfg_with("channel_a", range=[0, 1e-308])
+        with self.assertRaises(InvalidInput):
+            validate(cfg, metrics(channel_a_value=1e308))
+
+class CliRobustness(unittest.TestCase):
+    def run_cli_files(self, files):
+        with tempfile.TemporaryDirectory() as d:
+            paths = {}
+            for name, text in files.items():
+                paths[name] = os.path.join(d, name)
+                open(paths[name], "w").write(text)
+            args = [sys.executable, os.path.join(os.path.dirname(__file__), "..", "validate.py"),
+                    "--config", paths["c.json"], "--metrics", paths["m.json"]]
+            if "p.json" in paths:
+                args += ["--previous", paths["p.json"]]
+            p = subprocess.run(args, capture_output=True, text=True)
+            return p.returncode, json.loads(p.stdout)
+    def test_oversized_input_invalid(self):
+        big = json.dumps(CFG) + " " * MAX_INPUT_BYTES
+        code, r = self.run_cli_files({"c.json": big, "m.json": json.dumps(metrics())})
+        self.assertEqual((code, r["outcome"]), (2, "INVALID"))
+    def test_cli_previous_list_channel_invalid_exit2(self):
+        code, r = self.run_cli_files({
+            "c.json": json.dumps(CFG), "m.json": json.dumps(metrics()),
+            "p.json": json.dumps({"channels": [{"channel": ["channel_a"], "streak": 2}]})})
+        self.assertEqual((code, r["outcome"]), (2, "INVALID"))
+    def test_readme_canonical_example_executes(self):
+        root = os.path.join(os.path.dirname(__file__), "..")
+        cfg = json.load(open(os.path.join(root, "examples", "config.json")))
+        m = json.load(open(os.path.join(root, "examples", "metrics.json")))
+        self.assertEqual(validate(cfg, m)["outcome"], "PASS")
+        readme = open(os.path.join(root, "README.md")).read()
+        self.assertIn('"config_version": 1', readme.split("## Run locally")[0])
+        self.assertIn('"unit":', readme.split("## Run locally")[0])
+
 
 if __name__ == "__main__":
     unittest.main()

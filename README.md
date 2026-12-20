@@ -27,19 +27,20 @@ yours.
 - Output includes per-channel `in_range`, signed deviation (in units of
   range span), breach streak (if you pass the previous result), and a
   SHA-256 checksum of the result (a local tamper check, not a signature).
-- A channel marked `"hard": true` that is out of range or missing sets
-  `decision: "fail"` and the Action exits non-zero, failing the job.
+- A channel marked `"hard": true` that is out of range is a `BREACH`
+  (exit 1). Missing required metrics produce `INVALID` and exit code 2,
+  regardless of whether their channels are marked hard or soft.
 
 ## Quick start
 
 1. Add a config, e.g. `range-check.json`:
 
 ```json
-{"channels": {
-  "channel_a": {"metric": "error_count",     "range": [0, 0],   "hard": true},
-  "channel_b": {"metric": "failed_tasks",    "range": [0, 2],   "hard": true},
-  "channel_c": {"metric": "stale_seconds",   "range": [0, 300], "hard": false},
-  "channel_d": {"metric": "failed_requests", "range": [0, 1],   "hard": false}}}
+{"config_version": 1, "channels": {
+  "channel_a": {"metric": "error_count",     "unit": "count",   "range": [0, 0],   "hard": true},
+  "channel_b": {"metric": "failed_tasks",    "unit": "count",   "range": [0, 2],   "hard": true},
+  "channel_c": {"metric": "stale_seconds",   "unit": "seconds", "range": [0, 300], "hard": false},
+  "channel_d": {"metric": "failed_requests", "unit": "count",   "range": [0, 1],   "hard": false}}}
 ```
 
 2. Have your process write a metrics file, e.g. `metrics.json`:
@@ -89,7 +90,8 @@ required.
   runner.
 - Not a substitute for tests or checksums; it is a range check on process
   metrics you already produce.
-- Missing data is a breach signal, never a silent pass.
+- Missing required metrics produce `INVALID` and exit code 2, regardless
+  of whether their channels are marked hard or soft; never a silent pass.
 
 ## Licence
 
@@ -117,3 +119,13 @@ The quick-start config above is superseded: config now requires
 - Current validation evidence comes from shadow testing. Production
   reliability has not yet been established. No claim of zero false
   positives or validated swap-in detection is made.
+
+## Update 2026-12-20 — P0 fixes round 2
+
+- Previous-result files are strictly validated (recognised string channel
+  names, no duplicates, non-negative integer streaks) before evaluation;
+  malformed history is `INVALID` (exit 2), never a fresh streak.
+- Range widths / deviations that overflow finite arithmetic are `INVALID`.
+- Each JSON input file is limited to 1 MiB (1,048,576 bytes).
+- Quick-start config above is the canonical valid example (the earlier
+  superseded example is retained in the project archive, not here).

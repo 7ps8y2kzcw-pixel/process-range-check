@@ -13,3 +13,10 @@
   exited 2 — both superseded.
 - Action inputs pass via env, not shell interpolation.
 - 21 reproducible tests incl. threshold-regression fixture.
+
+## P0 fixes round 2 (2026-12-20, unreleased)
+- Previous-result strict validation; extreme finite range/deviation
+  overflow is INVALID; 1 MiB JSON input limit; canonical README example;
+  missing-metric terminology standardised (INVALID exit 2, hard or soft).
+- 33 tests (21 prior + 12 new). Integration workflow added for CI exercise
+  of PASS/BREACH/INVALID through the composite Action.

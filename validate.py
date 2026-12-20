@@ -14,6 +14,7 @@ CHANNELS = ["channel_a", "channel_b", "channel_c", "channel_d"]
 EXIT_PASS, EXIT_BREACH, EXIT_INVALID, EXIT_INTERNAL = 0, 1, 2, 3
 CONFIG_KEYS = {"config_version", "channels"}
 CHANNEL_KEYS = {"metric", "range", "hard", "unit"}
+MAX_INPUT_BYTES = 1_048_576  # 1 MiB per JSON input file, documented in SECURITY.md
 
 
 class InvalidInput(ValueError):
@@ -58,6 +59,8 @@ def validate_config(cfg):
             raise InvalidInput(f"{channel}.range must be [low, high] finite numbers")
         if rng[0] > rng[1]:
             raise InvalidInput(f"{channel}.range low must be <= high")
+        if not math.isfinite(rng[1] - rng[0]):
+            raise InvalidInput(f"{channel}.range width is not representable as a finite number")
         if "hard" in spec and not isinstance(spec["hard"], bool):
             raise InvalidInput(f"{channel}.hard must be true or false")
     return cfg
@@ -74,20 +77,65 @@ def validate_metrics(metrics):
     return metrics
 
 
-def _previous_streak(previous, channel):
-    entry = previous.get(channel, {}) if isinstance(previous, dict) else {}
-    streak = entry.get("streak", 0) if isinstance(entry, dict) else 0
+def _check_streak(channel, entry):
+    if not isinstance(entry, dict):
+        raise InvalidInput(f"previous entry for {channel} must be an object")
+    if "streak" not in entry:
+        raise InvalidInput(f"previous entry for {channel} is missing streak")
+    streak = entry["streak"]
     if not isinstance(streak, int) or isinstance(streak, bool) or streak < 0:
         raise InvalidInput(f"previous streak for {channel} must be an integer >= 0")
     return streak
 
 
+def validate_previous(previous):
+    """Strict previous-result validation; malformed history is INVALID,
+    never silently treated as a fresh streak. Accepts None, {} or a
+    {channel: {streak: int}} mapping. Returns normalised mapping."""
+    if previous is None:
+        return {}
+    if not isinstance(previous, dict):
+        raise InvalidInput("previous result must be a JSON object")
+    unknown = set(previous) - set(CHANNELS)
+    if unknown:
+        raise InvalidInput(f"previous result has unknown channels: {sorted(map(str, unknown))}")
+    return {channel: {"streak": _check_streak(channel, entry)}
+            for channel, entry in previous.items()}
+
+
+def parse_previous_file(obj):
+    """Parse a previous-result file: either a full result object with a
+    channels list, {} , or a {channel: {streak}} mapping. Anything else,
+    including a list, unknown/duplicate/non-string channel names or bad
+    streaks, is INVALID."""
+    if isinstance(obj, dict) and "channels" in obj:
+        entries = obj["channels"]
+        if not isinstance(entries, list):
+            raise InvalidInput("previous.channels must be a list")
+        mapping = {}
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise InvalidInput("previous.channels entries must be objects")
+            channel = entry.get("channel")
+            if not isinstance(channel, str) or channel not in CHANNELS:
+                raise InvalidInput(f"previous channel name must be one of {CHANNELS}")
+            if channel in mapping:
+                raise InvalidInput(f"previous result has duplicate channel {channel}")
+            mapping[channel] = {"streak": _check_streak(channel, entry)}
+        return mapping
+    return validate_previous(obj)
+
+
+def _previous_streak(previous, channel):
+    entry = previous.get(channel)
+    return 0 if entry is None else entry["streak"]
+
+
 def validate(cfg, metrics, previous=None):
     validate_config(cfg)
     validate_metrics(metrics)
-    previous = previous or {}
-    if not isinstance(previous, dict):
-        raise InvalidInput("previous result must be a JSON object")
+    previous = validate_previous(previous)  # before evaluation: bad history
+    # is INVALID even when every current metric is in range
     channels, digits = [], []
     for channel in CHANNELS:
         spec = cfg["channels"][channel]
@@ -100,6 +148,8 @@ def validate(cfg, metrics, previous=None):
             span = hi - lo or 1
             in_range = lo <= actual <= hi
             deviation = 0.0 if in_range else (actual - lo) / span if actual < lo else (actual - hi) / span
+            if not math.isfinite(deviation):
+                raise InvalidInput(f"{spec['metric']} deviation is not representable as a finite number")
             status = "in_range" if in_range else "below" if actual < lo else "above"
             digit = 1 if in_range else 0 if actual < lo else 2
             reason = (f"{spec['metric']}={actual} {spec['unit']} within [{lo}, {hi}]" if in_range
@@ -142,14 +192,22 @@ def _invalid_result(message):
 
 def _load_json(path, label):
     try:
-        with open(path) as f:
-            return json.load(f)
+        with open(path, "rb") as f:
+            raw = f.read(MAX_INPUT_BYTES + 1)
     except FileNotFoundError:
         raise InvalidInput(f"{label} file not found: {path}")
-    except json.JSONDecodeError as e:
-        raise InvalidInput(f"{label} file is not valid JSON: {e.msg} at line {e.lineno}")
     except OSError as e:
         raise InvalidInput(f"{label} file unreadable: {e.strerror or e}")
+    if len(raw) > MAX_INPUT_BYTES:
+        raise InvalidInput(f"{label} file exceeds {MAX_INPUT_BYTES} byte input limit")
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise InvalidInput(f"{label} file is not valid UTF-8")
+    except json.JSONDecodeError as e:
+        raise InvalidInput(f"{label} file is not valid JSON: {e.msg} at line {e.lineno}")
+    except RecursionError:
+        raise InvalidInput(f"{label} file JSON nesting too deep")
 
 
 def main(argv=None):
@@ -164,12 +222,7 @@ def main(argv=None):
         metrics = _load_json(a.metrics, "metrics")
         prev = {}
         if a.previous:
-            prev = _load_json(a.previous, "previous")
-            if isinstance(prev, dict) and "channels" in prev:
-                if not isinstance(prev["channels"], list):
-                    raise InvalidInput("previous.channels must be a list")
-                prev = {c["channel"]: c for c in prev["channels"]
-                        if isinstance(c, dict) and "channel" in c}
+            prev = parse_previous_file(_load_json(a.previous, "previous"))
         result = validate(cfg, metrics, prev)
     except InvalidInput as e:
         result = _invalid_result(str(e))

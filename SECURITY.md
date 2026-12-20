@@ -22,8 +22,9 @@
 - Keep hard ranges predetermined and version-controlled; changing a range
   to make a failing run pass defeats the purpose. Adapt thresholds
   slowly, between runs, with the change reviewed like code.
-- Missing metrics fail hard channels by design. Do not suppress this by
-  writing default values when a producer is down.
+- Missing required metrics produce `INVALID` and exit code 2, regardless
+  of whether their channels are marked hard or soft. Do not suppress this
+  by writing default values when a producer is down.
 
 ## Reporting a vulnerability
 
@@ -38,3 +39,9 @@ offered. Supported version: latest release only.
 - The Action needs no secrets and no write permission; `contents: read`
   suffices. Config/metrics are treated as untrusted data and strictly
   validated before evaluation.
+
+## Update 2026-12-20 — input bounds
+- Each JSON input file (config, metrics, previous) is limited to 1 MiB
+  (1,048,576 bytes); larger or deeply nested input is `INVALID` (exit 2).
+- Previous-result history is strictly validated; malformed history never
+  resets streaks silently.
