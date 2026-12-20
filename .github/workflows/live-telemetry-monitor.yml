@@ -35,4 +35,24 @@ jobs:
             echo "- Validator outcome: $OUTCOME"
             echo "- Payload: examples/metrics.json (sanitised sample)"
             if [ -s range-check-result.json ]; then
-              echo '
+              echo '~~~json'
+              cat range-check-result.json
+              echo '~~~'
+            else
+              echo "- No result file written"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat range-check-result.json
+      - name: Upload result artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: range-check-result
+          path: range-check-result.json
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Fail run if payload breached or was invalid
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.check.outcome }}
+        run: test "$OUTCOME" = "success"
