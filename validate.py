@@ -105,10 +105,18 @@ def validate_previous(previous):
 
 def parse_previous_file(obj):
     """Parse a previous-result file: either a full result object with a
-    channels list, {} , or a {channel: {streak}} mapping. Anything else,
-    including a list, unknown/duplicate/non-string channel names or bad
-    streaks, is INVALID."""
+    checksummed channels list, {}, or a {channel: {streak}} mapping.
+    Anything else, including a list, unknown/duplicate/non-string channel
+    names or bad streaks, is INVALID."""
     if isinstance(obj, dict) and "channels" in obj:
+        checksum = obj.get("checksum")
+        try:
+            payload = json.dumps({key: value for key, value in obj.items() if key != "checksum"},
+                                 sort_keys=True, allow_nan=False).encode()
+        except (TypeError, ValueError, RecursionError, UnicodeEncodeError):
+            raise InvalidInput("previous result cannot be checksummed") from None
+        if not isinstance(checksum, str) or checksum != hashlib.sha256(payload).hexdigest():
+            raise InvalidInput("previous result checksum missing or invalid")
         entries = obj["channels"]
         if not isinstance(entries, list):
             raise InvalidInput("previous.channels must be a list")
