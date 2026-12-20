@@ -1,6 +1,8 @@
 # Changelog
 
 ## Public repository and verification (2026-12-20, unreleased)
+- Documented and tested the existing UTF-8-only, no-leading-BOM policy for
+  config, metrics, previous-result and calibration samples files.
 - Config, metrics and previous-result JSON with duplicate object keys at any
   depth now produce INVALID (exit 2) instead of silently using the last value.
 - Repository is publicly available; package release status remains unreleased.
