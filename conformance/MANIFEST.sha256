@@ -1,0 +1,3 @@
+c3152aa736752aa3bdb7f43ae498e1756d79cf576ee781a9c29c7fb54f9ad045  conformance/cases.json
+dba20fb429ed89cb99695996bcfd8f6c82a3e64c0ab71c5eb3e9274d86873b29  conformance/run_conformance.py
+f941da80274e9a77ae30cca7c262652eaec03d9d3e57498b10da2eb2607b2db7  tests/test_conformance.py
