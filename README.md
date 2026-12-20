@@ -100,3 +100,20 @@ proprietary works.
 ## Security / support
 
 See `SECURITY.md` and `SUPPORT.md`.
+
+## Update 2026-12-20 — P0 hardening (supersedes quick-start config above)
+
+The quick-start config above is superseded: config now requires
+`"config_version": 1` and an explicit `"unit"` per channel. See
+`examples/config.json` for the current canonical example.
+
+- Outcomes are explicit: `PASS` / `BREACH` / `INVALID`, with deterministic
+  exit codes `0` pass, `1` hard breach, `2` invalid config/input or missing
+  metric, `3` internal error. Missing data is `INVALID`, never a pass.
+- Config is strictly validated (units, range ordering, unknown keys,
+  duplicate metrics) and never silently corrected. Result JSON carries
+  `config_version`, `sample_count`, per-channel `reason`, deviation, streak
+  and checksum.
+- Current validation evidence comes from shadow testing. Production
+  reliability has not yet been established. No claim of zero false
+  positives or validated swap-in detection is made.

@@ -1,5 +1,5 @@
 name: Process Range Check
-description: Validate process metrics against predetermined ranges; fail on hard breach.
+description: Validate process metrics against predetermined ranges; fail on hard breach or invalid input.
 inputs:
   config: {description: Range-check config JSON, required: true}
   metrics: {description: Metrics JSON, required: true}
@@ -7,5 +7,13 @@ inputs:
 runs:
   using: composite
   steps:
+    # Inputs pass through env, never shell interpolation: no injection via filenames.
     - shell: bash
-      run: python3 "${{ github.action_path }}/validate.py" --config "${{ inputs.config }}" --metrics "${{ inputs.metrics }}" ${{ inputs.previous && format('--previous {0}', inputs.previous) || '' }} --output range-check-result.json
+      env:
+        PRC_CONFIG: ${{ inputs.config }}
+        PRC_METRICS: ${{ inputs.metrics }}
+        PRC_PREVIOUS: ${{ inputs.previous }}
+      run: |
+        args=(--config "$PRC_CONFIG" --metrics "$PRC_METRICS" --output range-check-result.json)
+        if [ -n "$PRC_PREVIOUS" ]; then args+=(--previous "$PRC_PREVIOUS"); fi
+        python3 "$GITHUB_ACTION_PATH/validate.py" "${args[@]}"

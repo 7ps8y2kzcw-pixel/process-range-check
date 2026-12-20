@@ -31,3 +31,10 @@ Until a public repository exists, report privately to the maintainer.
 After publishing: use GitHub private vulnerability reporting on the repo;
 do not open a public issue for an exploitable flaw. No bug bounty is
 offered. Supported version: latest release only.
+
+## Update 2026-12-20
+- Action inputs are passed through environment variables, never interpolated
+  into the shell script, so hostile filenames cannot inject commands.
+- The Action needs no secrets and no write permission; `contents: read`
+  suffices. Config/metrics are treated as untrusted data and strictly
+  validated before evaluation.
