@@ -97,6 +97,18 @@ python3 validate.py --config examples/config.json --metrics examples/metrics.jso
 python3 -m unittest discover -s tests -v
 ```
 
+### Shipped example outcomes
+
+These files contain synthetic data. Each outcome uses `examples/config.json`;
+the config row uses `examples/metrics.json` as its metrics input.
+
+| Example file | Expected outcome | Exit |
+| --- | --- | --- |
+| `examples/config.json` | PASS | 0 |
+| `examples/metrics.json` | PASS | 0 |
+| `examples/metrics-breach.json` | expected BREACH | 1 |
+| `examples/metrics-invalid.json` | expected INVALID | 2 |
+
 Python 3 standard library only. No network calls, no dependencies.
 
 ## Calibration summary
