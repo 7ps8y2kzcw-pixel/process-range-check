@@ -132,6 +132,12 @@ class DocsConsistency(unittest.TestCase):
             "outcome/conclusion, exit code, and full Action pin from a previously "
             "verified workflow run that used the previous SHA.",
             "Verify both SHAs resolve to the intended commits before relying on them.",
+            "Step 2 in short: sanity-check each SHA on its commit page; take the "
+            "trusted tip only from an independent review record; fetch the reviewed "
+            "branch explicitly and confirm the clone is full-history and fresh; "
+            "confirm every SHA resolves and is reachable from the trusted tip.",
+            "Any check that fails means stop.",
+            "Stopping is the expected outcome when no independent review record exists.",
             "compare the displayed full 40-character SHA character-for-character with "
             "the recorded SHA; confirm the commit contents match the intended commit.",
             "Record one trusted reviewed-history tip's full 40-character SHA "
@@ -145,7 +151,13 @@ class DocsConsistency(unittest.TestCase):
             "In a full-history clone of this Action repository, confirm the `origin` URL "
             "is `https://github.com/7ps8y2kzcw-pixel/process-range-check.git`; accept an "
             "equivalent SSH form only if it identifies the same owner and repository exactly.",
-            "Then fetch first with `git fetch origin`.",
+            "Then fetch first with `git fetch origin '<reviewed-branch>'`, which under "
+            "the default fetch refspec updates `refs/remotes/origin/<reviewed-branch>`.",
+            "A single-branch clone may not have that refspec or that remote-tracking "
+            "ref; in that case fetch with the explicit refspec "
+            "`git fetch origin '+refs/heads/<reviewed-branch>:refs/remotes/origin/<reviewed-branch>'`.",
+            "If `refs/remotes/origin/<reviewed-branch>` still cannot be resolved "
+            "after the fetch, stop: the freshness check fails closed rather than guessing.",
             "Run `git rev-parse --is-shallow-repository`; it must print `false`.",
             "The `<reviewed-branch>` is the branch the trusted PR was merged into.",
             "To check freshness, compare the full SHA from "
@@ -174,6 +186,8 @@ class DocsConsistency(unittest.TestCase):
             "Freshness and ancestry checks confirm reachability only; the trusted tip "
             "SHA itself must come from an independent record.",
             "A resolving commit page alone is not proof of reviewed history.",
+            "The commit-page check is only a sanity check; the ancestry check "
+            "against the independently recorded trusted tip is the actual gate.",
             "If either SHA, trusted tip, or its reachability cannot be verified, stop; "
             "do not upgrade or rely on it for rollback.",
             "If the previous SHA is not an ancestor of the single trusted tip, including "
