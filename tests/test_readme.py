@@ -41,7 +41,7 @@ class ReadmeQuickstart(unittest.TestCase):
         for text in (
             "full SHA",
             "does not claim a release or tag",
-            "does not imply that the commit is production-ready or the latest code",
+            "production readiness, or the latest code",
             "The README cannot contain the SHA of the merge commit that introduces "
             "this README change itself",
             "this pin may lag a docs-only merge",

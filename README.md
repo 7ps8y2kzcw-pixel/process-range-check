@@ -57,8 +57,8 @@ yours.
 ```
 
 3. Add the Action to your workflow, pinned to the following reviewed commit
-   by its full SHA. This pin does not claim a release or tag, and it does not
-   imply that the commit is production-ready or the latest code:
+   by its full SHA. This pin does not claim a release or tag, production
+   readiness, or the latest code:
 
 ```yaml
 permissions:
