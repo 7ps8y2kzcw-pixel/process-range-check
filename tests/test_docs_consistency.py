@@ -120,6 +120,56 @@ class DocsConsistency(unittest.TestCase):
             r"\bguaranteed (?:safe|reliable|support)\b",
         )
 
+    def test_consumer_rollback_procedure_and_checklist(self):
+        section = self.readme.split("## Consumer rollback procedure\n", 1)[1]
+        section = section.split("\n## ", 1)[0]
+        text = " ".join(section.split())
+        statements = (
+            "Before changing the pin, record the current full 40-character SHA as the "
+            "previous SHA and record the candidate new full 40-character SHA.",
+            "Never use a branch, tag, or short SHA as the rollback target.",
+            "Verify both SHAs resolve to the intended commits before relying on them.",
+            "confirm the full SHA and commit contents match the reviewed commit you intended.",
+            "If either cannot be verified, stop; do not upgrade or rely on it for rollback.",
+            "re-pin the Action's `uses:` line to exactly the recorded previous full SHA.",
+            "Change nothing else in the same step; keep config and metrics unchanged "
+            "so the rollback is attributable.",
+            "Re-run the workflow/job and confirm the expected outcome and exit behaviour return.",
+            "If they do not, stop and escalate rather than trying random SHAs.",
+            "If there is no previous reviewed SHA, including when starting from the current "
+            "unreleased state, disable or remove the Action step instead of inventing a rollback target.",
+            "Rollback restores only the earlier pinned code; it is not a release.",
+            "The Action remains not production-ready; rollback does not make any version "
+            "ready for production.",
+            "It does not fix config, metrics, thresholds, or runner problems.",
+        )
+        position = 0
+        for statement in statements:
+            with self.subTest(statement=statement):
+                position = text.index(statement, position) + len(statement)
+        self.assertIn(
+            "https://github.com/7ps8y2kzcw-pixel/process-range-check/commit/<SHA>",
+            text,
+        )
+        self.assertNotRegex(text, r"(?i)(?<!not )production-ready")
+        self.assertNotRegex(
+            text,
+            r"(?i)\b(?:0\.1\.0|this version|it)\s+"
+            r"(?:is|was|has been)\s+(?:released|tagged|published)\b",
+        )
+
+        checklist = (ROOT / "RELEASE_CHECKLIST.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "[consumer rollback procedure](README.md#consumer-rollback-procedure)",
+            checklist,
+        )
+        self.assertIn(
+            "record the previous reviewed full SHA and its verification result",
+            " ".join(checklist.split()),
+        )
+        self.assertIn("each require separate maintainer approval", " ".join(checklist.split()))
+        self.assertNotRegex(checklist, r"(?m)^- \[[xX]\]")
+
     def test_dated_shadow_evidence_and_scope(self):
         evidence = (ROOT / "docs/shadow-evidence.md").read_text(encoding="utf-8")
         text = " ".join(evidence.split())

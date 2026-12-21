@@ -107,6 +107,33 @@ The Action needs no secrets; do not provide any. See
 [`SECURITY.md`](SECURITY.md) for security guidance, including checksum
 limitations and handling result files as untrusted input.
 
+## Consumer rollback procedure
+
+1. Before changing the pin, record the current full 40-character SHA as the
+   previous SHA and record the candidate new full 40-character SHA. Never use
+   a branch, tag, or short SHA as the rollback target.
+2. Verify both SHAs resolve to the intended commits before relying on them.
+   For each SHA, inspect the repository's commit page at
+   `https://github.com/7ps8y2kzcw-pixel/process-range-check/commit/<SHA>`
+   and confirm the full SHA and commit contents match the reviewed commit
+   you intended. If either cannot be verified, stop; do not upgrade or rely
+   on it for rollback.
+3. If rollback is needed, re-pin the Action's `uses:` line to exactly the
+   recorded previous full SHA. Change nothing else in the same step; keep
+   config and metrics unchanged so the rollback is attributable.
+4. Re-run the workflow/job and confirm the expected outcome and exit
+   behaviour return. If they do not, stop and escalate rather than trying
+   random SHAs.
+
+If there is no previous reviewed SHA, including when starting from the
+current unreleased state, disable or remove the Action step instead of
+inventing a rollback target.
+
+Rollback restores only the earlier pinned code; it is not a release. The
+Action remains not production-ready; rollback does not make any version ready
+for production. It does not fix config, metrics, thresholds, or runner
+problems.
+
 ## Run locally
 
 ```bash

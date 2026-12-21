@@ -56,10 +56,10 @@ release or publication, abort instead; these actions are out of scope.
   and `python3 -m unittest discover -s tests -p 'test_action_contract.py' -v`.
   Expected: all tests pass; examples give PASS/0, BREACH/1 and INVALID/2,
   and the Action input, result-file and exit-propagation contract holds.
-- [ ] Inspect the previous released commit and consumer guidance. Expected:
-  record its full SHA and rollback instructions: consumers re-pin the
-  previous SHA. For a first release with no previous release, record that
-  limitation and instruct consumers to disable the Action instead.
+- [ ] Follow the [consumer rollback procedure](README.md#consumer-rollback-procedure)
+  when preparing guidance. Expected: record the previous reviewed full SHA
+  and its verification result. If there is no previous reviewed SHA, record
+  that limitation and instruct consumers to disable or remove the Action step.
 
 ## After separately approved release
 
