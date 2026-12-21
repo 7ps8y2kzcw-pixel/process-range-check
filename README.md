@@ -127,15 +127,24 @@ python3 calibration.py --samples samples.json --ceiling 5
 The CLI prints a deterministic JSON summary. Invalid or empty input exits
 nonzero with an error on stderr.
 
+Calibration samples are limited to 16 MiB (16,777,216 bytes), independently
+of the validator's 1 MiB JSON-file limit. Calibration samples can contain many
+numeric values, so this larger cap accommodates substantially larger datasets;
+the largest in-repository calibration sample list has 20 values (about 71
+bytes as JSON), making the cap far more than four times that example. If a
+legitimate samples file exceeds the cap, split or downsample it. Raising the
+cap requires a reviewed code change; there is no CLI override.
+
 ## JSON encoding compatibility
 
 Config, metrics, previous-result and calibration samples files must be
 UTF-8 JSON without a leading BOM. A UTF-8 BOM, invalid UTF-8 or another
 encoding such as UTF-16 is rejected, not stripped or converted. The
 validator returns `INVALID` (exit 2); calibration exits 2 with an error on
-stderr. This preserves the existing BOM rejection; producers that add a
-BOM must write UTF-8 without it. Non-ASCII UTF-8 text inside JSON strings
-remains supported.
+stderr. Calibration input exceeding 16 MiB is also rejected as invalid (exit
+2), rather than being read without a size bound. This preserves the existing
+BOM rejection; producers that add a BOM must write UTF-8 without it.
+Non-ASCII UTF-8 text inside JSON strings remains supported.
 
 ## Free core, optional paid packs
 

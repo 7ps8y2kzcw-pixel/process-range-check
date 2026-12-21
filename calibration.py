@@ -2,9 +2,14 @@
 import argparse
 import json
 import math
+import os
 import statistics
+import stat
 from fractions import Fraction
 import sys
+
+
+MAX_SAMPLES_BYTES = 16 * 1024 * 1024
 
 
 def _finite_number(value):
@@ -54,6 +59,24 @@ def summarize_samples(samples, ceiling):
     }
 
 
+def _read_samples(path):
+    file_stat = os.stat(path)
+    if stat.S_ISREG(file_stat.st_mode) and file_stat.st_size > MAX_SAMPLES_BYTES:
+        raise ValueError(
+            f"samples file is {file_stat.st_size} bytes; "
+            f"input limit is {MAX_SAMPLES_BYTES} bytes"
+        )
+
+    with open(path, "rb") as samples_file:
+        samples_bytes = samples_file.read(MAX_SAMPLES_BYTES + 1)
+    if len(samples_bytes) > MAX_SAMPLES_BYTES:
+        raise ValueError(
+            f"samples input exceeds {MAX_SAMPLES_BYTES} byte input limit "
+            f"(at least {len(samples_bytes)} bytes read)"
+        )
+    return samples_bytes.decode("utf-8")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Summarize sanitized numeric samples.")
     parser.add_argument("--samples", required=True, help="path to a JSON list of samples")
@@ -61,8 +84,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        with open(args.samples, encoding="utf-8") as samples_file:
-            samples_text = samples_file.read()
+        samples_text = _read_samples(args.samples)
         if samples_text.startswith("\ufeff"):
             raise ValueError("samples file must not start with a UTF-8 BOM")
         samples = json.loads(samples_text)
