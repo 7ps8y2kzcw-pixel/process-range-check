@@ -118,7 +118,8 @@ limitations and handling result files as untrusted input.
 2. Verify both SHAs resolve to the intended commits before relying on them.
    Step 2 in short: sanity-check each SHA on its commit page; take the
    trusted tip only from an independent review record; fetch the reviewed
-   branch explicitly and confirm the clone is full-history and fresh;
+   branch explicitly (for single-branch clones use the explicit refspec
+   below) and confirm the clone is full-history and fresh;
    confirm every SHA resolves and is reachable from the trusted tip. Any
    check that fails means stop. Stopping is the expected outcome when no
    independent review record exists.
@@ -145,7 +146,9 @@ limitations and handling result files as untrusted input.
    `git fetch origin '+refs/heads/<reviewed-branch>:refs/remotes/origin/<reviewed-branch>'`.
    If `refs/remotes/origin/<reviewed-branch>` still cannot be resolved
    after the fetch, stop: the freshness check fails closed rather than
-   guessing. Run
+   guessing. The fetch itself must exit 0; if it exits non-zero, stop
+   before any freshness comparison, because a remote-tracking ref left
+   over from an earlier fetch could otherwise resolve and look fresh. Run
    `git rev-parse --is-shallow-repository`; it must print `false`. The
    `<reviewed-branch>` is the branch the trusted PR was merged into. To check
    freshness, compare the full SHA from
