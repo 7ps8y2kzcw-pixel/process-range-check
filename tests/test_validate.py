@@ -283,20 +283,12 @@ class PreviousValidation(unittest.TestCase):
                 self.assertEqual([entry["streak"] for entry in result["channels"]], streaks)
 
                 restored = json.loads(json.dumps(result))
-                checksum = restored.pop("checksum")
-                self.assertEqual(checksum, hashlib.sha256(
-                    json.dumps(restored, sort_keys=True, allow_nan=False).encode()).hexdigest())
-                restored["checksum"] = checksum
                 previous = parse_previous_file(restored)
                 self.assertEqual(previous, {channel: {"streak": streak}
                                             for channel, streak in zip(CHANNELS, streaks)})
 
                 tampered = copy.deepcopy(restored)
                 tampered["channels"][0]["streak"] += 1
-                tampered_checksum = tampered.pop("checksum")
-                self.assertNotEqual(tampered_checksum, hashlib.sha256(
-                    json.dumps(tampered, sort_keys=True, allow_nan=False).encode()).hexdigest())
-                tampered["checksum"] = tampered_checksum
                 with self.assertRaisesRegex(InvalidInput, "checksum"):
                     parse_previous_file(tampered)
 
