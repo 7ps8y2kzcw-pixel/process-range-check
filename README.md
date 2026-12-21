@@ -170,9 +170,15 @@ limitations and handling result files as untrusted input.
    committing or running, inspect the diff and compare the SHA in the edited
    `uses:` line character-for-character with the recorded previous full SHA.
    If it differs, correct it and check again.
-4. Re-run the workflow/job and compare its outcome/conclusion and exit code
-   against the recorded baseline run. If the expected outcome and exit
-   behaviour do not return, stop and escalate rather than trying random SHAs.
+4. Commit the verified re-pin, then trigger a new workflow run from that
+   updated workflow revision. Do not use “Re-run jobs” on the original
+   upgraded run: it uses the original candidate pin and does not verify the
+   rollback pin. Confirm the new run's `uses:` line contains the recorded
+   previous full SHA before comparing its outcome/conclusion and exit code
+   with the recorded baseline run. The baseline must exist from a workflow
+   run that used that previous SHA; if no baseline exists, stop and disable
+   or remove the Action step. If the expected outcome and exit behaviour do
+   not return, stop and escalate rather than trying random SHAs.
 
 If there is no previous reviewed SHA, including when starting from the
 current unreleased state, disable or remove the Action step instead of
