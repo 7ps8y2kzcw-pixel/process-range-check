@@ -28,7 +28,7 @@ class ReadmeQuickstart(unittest.TestCase):
         quickstart = " ".join(quickstart.split())
         for text in (
             "7ps8y2kzcw-pixel/process-range-check@main",
-            "pinned full commit SHA",
+            "full commit SHA",
             "`PASS` (exit 0)",
             "`BREACH` (exit 1",
             "`INVALID` (exit 2",

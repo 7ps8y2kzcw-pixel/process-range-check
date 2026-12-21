@@ -3,12 +3,16 @@
 This is a free, passive tool. Support is deliberately bounded so it stays
 sustainable for a solo maintainer.
 
+Status: early / shadow-use only. Not production-ready and not a
+safety-critical control. Supported version: latest release only.
+
 ## What is provided
 
 - Documentation and examples in this repository.
-- GitHub Issues for reproducible bugs in the validator itself (include
-  config, metrics, expected vs actual result, Action version).
-- Security reports via the route in `SECURITY.md`.
+- GitHub Issues for reproducible, non-security bugs in the validator itself
+  (include config, metrics, expected vs actual result, Action version). Do
+  not report exploitable flaws in a public issue; follow [SECURITY.md](SECURITY.md).
+- Security reports via the route in [SECURITY.md](SECURITY.md).
 
 ## What is not provided
 

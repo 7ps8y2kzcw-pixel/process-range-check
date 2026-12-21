@@ -2,6 +2,9 @@
 
 ## Scope and design
 
+- Status: early / shadow-use only. Not production-ready and not a
+  safety-critical control.
+- Supported version: latest release only.
 - The Action runs only in your GitHub runner. It makes no network calls,
   reads only the config/metrics/previous files you name, and writes
   `range-check-result.json`. It needs no secrets and should never be
@@ -15,8 +18,8 @@
 
 ## Recommended use
 
-- Pin the Action to a full commit SHA (or a reviewed release tag), not a
-  moving branch.
+- Pin a commit from the latest release by its full SHA, not a moving branch
+  or tag.
 - Run with least-privilege `permissions: contents: read` unless your
   workflow needs more for other steps.
 - Keep hard ranges predetermined and version-controlled; changing a range
@@ -28,10 +31,10 @@
 
 ## Reporting a vulnerability
 
-Until a public repository exists, report privately to the maintainer.
-After publishing: use GitHub private vulnerability reporting on the repo;
-do not open a public issue for an exploitable flaw. No bug bounty is
-offered. Supported version: latest release only.
+Use [GitHub private vulnerability reporting](https://github.com/7ps8y2kzcw-pixel/process-range-check/security/advisories/new)
+for exploitable flaws; do not open a public issue. The maintainer must
+enable or verify private vulnerability reporting for this repository; its
+availability has not been confirmed. No bug bounty is offered.
 
 ## Update 2026-12-20
 - Action inputs are passed through environment variables, never interpolated
