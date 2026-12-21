@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.0 (unreleased)
+
+Prepared 2026-12-21. Version 0.1.0 is not released, tagged, or published.
+Status remains early / shadow-use only, not production-ready.
+
+- Four-channel predetermined range check; PASS, BREACH, INVALID and ERROR
+  have exit codes 0, 1, 2 and 3 respectively. A missing required metric
+  is INVALID, never a pass.
+- Strict config validation requires `config_version`, explicit units and
+  ordered ranges; unknown keys and duplicate metrics are rejected, with no
+  silent correction.
+- Duplicate JSON keys at any depth in validator config, metrics or
+  previous-result files are INVALID. JSON files must be UTF-8 without a
+  leading BOM. Validator JSON inputs are limited to 1 MiB per file;
+  calibration sample files are limited to 16 MiB.
+- Huge integers that cannot be represented as finite numbers, non-finite
+  numbers and other invalid inputs are INVALID without coercion.
+- Full previous-result objects with `channels` require a matching checksum;
+  legacy empty and channel-to-streak mappings remain accepted. The checksum
+  is tamper-evidence, not a signature. Canonicalisation uses the Python JSON
+  serialization documented in the [README](README.md), not RFC 8785 / JCS.
+- Includes an offline calibration helper and conformance corpus. The
+  [dated shadow evidence](docs/shadow-evidence.md) is fixture/contract
+  validation only, not a real consumer deployment or production proof.
+
 ## Public repository and verification (2026-12-20, unreleased)
 - Previous-result objects with `channels` now require a matching checksum;
   unsigned empty and channel-to-streak mappings remain supported.
