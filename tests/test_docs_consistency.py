@@ -128,27 +128,42 @@ class DocsConsistency(unittest.TestCase):
             "Before changing the pin, record the current full 40-character SHA as the "
             "previous SHA and record the candidate new full 40-character SHA.",
             "Never use a branch, tag, or short SHA as the rollback target.",
-            "Record the expected outcome and exit code before the upgrade, using a "
-            "previously verified workflow result as the baseline.",
+            "Before the upgrade, record the baseline run URL or identifier, "
+            "outcome/conclusion, and exit code from a previously verified workflow result.",
             "Verify both SHAs resolve to the intended commits before relying on them.",
             "compare the displayed full 40-character SHA character-for-character with "
             "the recorded SHA; confirm the commit contents match the intended commit.",
-            "Verify each commit is reachable from reviewed branch or PR history, using a "
-            "trusted reviewed history tip recorded from the reviewed merge or PR.",
-            "in a full-history clone of this Action repository, run "
-            "`git merge-base --is-ancestor <SHA> <reviewed-history-tip-SHA>` for each "
-            "SHA; both commands must succeed.",
+            "For each SHA, record a trusted reviewed-history tip's full 40-character SHA "
+            "from the merged PR or merge record and verify it character-for-character "
+            "against an independent trusted review record; do not take the tip from the "
+            "same untrusted commit page or clone being checked.",
+            "In a full-history clone of this Action repository, confirm the `origin` URL "
+            "identifies the official repository, then fetch first with `git fetch origin`.",
+            "Run `git rev-parse --is-shallow-repository`; it must print `false`.",
+            "To check freshness, compare the full SHA from "
+            "`git ls-remote origin 'refs/heads/<reviewed-branch>'` with "
+            "`git rev-parse --verify 'refs/remotes/origin/<reviewed-branch>^{commit}'`; "
+            "both must return full 40-character SHAs that match character-for-character.",
+            "Refuse shallow or stale verification; if the fetch or either check fails, stop.",
+            "For each recorded SHA, run `git rev-parse --verify '<SHA>^{commit}'`; "
+            "its output must equal the recorded full SHA character-for-character.",
+            "Likewise, run `git rev-parse --verify '<reviewed-history-tip-SHA>^{commit}'` "
+            "for each trusted tip and compare its output character-for-character with "
+            "the recorded tip.",
+            "Verify each commit is reachable from reviewed branch or PR history: run "
+            "`git merge-base --is-ancestor '<SHA>' '<reviewed-history-tip-SHA>'` for each "
+            "SHA against its trusted tip; both commands must succeed.",
             "A resolving commit page alone is not proof of reviewed history.",
-            "If either SHA or its reachability cannot be verified, stop; do not upgrade "
-            "or rely on it for rollback.",
+            "If either SHA, trusted tip, or its reachability cannot be verified, stop; "
+            "do not upgrade or rely on it for rollback.",
             "re-pin the Action's `uses:` line to exactly the recorded previous full SHA.",
             "Change nothing else in the same step; keep config and metrics unchanged "
             "so the rollback is attributable.",
             "Before committing or running, inspect the diff and compare the SHA in the "
             "edited `uses:` line character-for-character with the recorded previous full SHA.",
             "If it differs, correct it and check again.",
-            "Re-run the workflow/job and compare its outcome and exit code against the "
-            "recorded baseline.",
+            "Re-run the workflow/job and compare its outcome/conclusion and exit code "
+            "against the recorded baseline run.",
             "If the expected outcome and exit behaviour do not return, stop and escalate "
             "rather than trying random SHAs.",
             "If there is no previous reviewed SHA, including when starting from the current "
@@ -175,7 +190,7 @@ class DocsConsistency(unittest.TestCase):
 
         checklist = (ROOT / "RELEASE_CHECKLIST.md").read_text(encoding="utf-8")
         self.assertIn(
-            "[consumer rollback procedure](README.md#consumer-rollback-procedure)",
+            "- [ ] Follow the [consumer rollback procedure](README.md#consumer-rollback-procedure)",
             checklist,
         )
         self.assertIn(
