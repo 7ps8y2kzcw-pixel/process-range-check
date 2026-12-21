@@ -135,10 +135,14 @@ class DocsConsistency(unittest.TestCase):
             "the recorded SHA; confirm the commit contents match the intended commit.",
             "For each SHA, record a trusted reviewed-history tip's full 40-character SHA "
             "from the merged PR or merge record and verify it character-for-character "
-            "against an independent trusted review record; do not take the tip from the "
-            "same untrusted commit page or clone being checked.",
+            "against an independent trusted review record; for example, use the merged "
+            "PR's recorded merge commit or a maintainer review record separate from the "
+            "page or clone being checked.",
+            "Do not take the tip from the same untrusted commit page or clone being checked.",
             "In a full-history clone of this Action repository, confirm the `origin` URL "
-            "identifies the official repository, then fetch first with `git fetch origin`.",
+            "is `https://github.com/7ps8y2kzcw-pixel/process-range-check.git`; accept an "
+            "equivalent SSH form only if it identifies the same owner and repository exactly.",
+            "Then fetch first with `git fetch origin`.",
             "Run `git rev-parse --is-shallow-repository`; it must print `false`.",
             "To check freshness, compare the full SHA from "
             "`git ls-remote origin 'refs/heads/<reviewed-branch>'` with "
@@ -152,7 +156,10 @@ class DocsConsistency(unittest.TestCase):
             "the recorded tip.",
             "Verify each commit is reachable from reviewed branch or PR history: run "
             "`git merge-base --is-ancestor '<SHA>' '<reviewed-history-tip-SHA>'` for each "
-            "SHA against its trusted tip; both commands must succeed.",
+            "SHA against its trusted tip.",
+            "Exit 0 means reachable; exit 1 means not reachable, so stop; any other "
+            "non-zero exit means an error, so stop.",
+            "Both commands must exit 0.",
             "A resolving commit page alone is not proof of reviewed history.",
             "If either SHA, trusted tip, or its reachability cannot be verified, stop; "
             "do not upgrade or rely on it for rollback.",
