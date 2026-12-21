@@ -52,6 +52,29 @@ class DocsConsistency(unittest.TestCase):
         self.assertIn("custom threshold tuning", self.support)
         self.assertIn("workflow debugging", self.support)
 
+    def test_checksum_canonicalization_is_exactly_documented(self):
+        readme = " ".join(self.readme.split())
+        for statement in (
+            "`json.dumps(payload, sort_keys=True, allow_nan=False)`",
+            "`separators=(', ', ': ')`",
+            "`ensure_ascii=True`",
+            "`indent=None`",
+            "keys are sorted at every nesting level",
+            "UTF-8 bytes",
+            "SHA-256 hexadecimal digest",
+            "not RFC 8785 / JCS canonicalization",
+            "not byte-for-byte interoperable with JCS implementations",
+            "number formatting, which follows Python `json`",
+            "anyone who can edit a result can also recompute its checksum",
+        ):
+            with self.subTest(statement=statement):
+                self.assertIn(statement, readme)
+        self.assertIn(
+            "tamper-evidence check, not a signature; anyone who can edit a result "
+            "can also recompute it",
+            " ".join(self.security.split()),
+        )
+
     def test_no_positive_production_or_guarantee_claims(self):
         documents = self.security + self.support + self.readme
         self.assertNotRegex(documents, r"(?i)(?<!not )production-ready")

@@ -23,6 +23,22 @@ def previous_with_channels(entries):
     return previous
 
 class Outcome(unittest.TestCase):
+    def test_checksum_canonical_bytes(self):
+        payload = {
+            "channels": [],
+            "label": "café",
+            "nested": {"z": 1, "a": "é"},
+        }
+        serialized = json.dumps(payload, sort_keys=True, allow_nan=False)
+        expected = '{"channels": [], "label": "caf\\u00e9", "nested": {"a": "\\u00e9", "z": 1}}'
+        expected_bytes = b'{"channels": [], "label": "caf\\u00e9", "nested": {"a": "\\u00e9", "z": 1}}'
+        expected_digest = "efeb899096ad38cdf741dbb989585ec1bdb4a49667204e215ca36e626c3c1b12"
+        self.assertEqual(serialized, expected)
+        self.assertEqual(serialized.encode("utf-8"), expected_bytes)
+        self.assertEqual(hashlib.sha256(expected_bytes).hexdigest(), expected_digest)
+        payload["checksum"] = expected_digest
+        self.assertEqual(parse_previous_file(payload), {})
+
     def test_all_in_range_pass(self):
         r = validate(CFG, metrics())
         self.assertEqual((r["state_space"], r["state_code"], r["outcome"], r["exit_code"]),
