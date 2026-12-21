@@ -77,14 +77,20 @@ invalid config/input or missing metric), or `ERROR` (exit 3, internal error).
 To track breach streaks across runs, pass the previous result file via
 `previous:` (for example restored from cache or an artifact).
 
-Previous-result objects containing `channels` must have a valid `checksum`,
-computed as SHA-256 over the UTF-8 encoding of
-`json.dumps(result_without_checksum, sort_keys=True, allow_nan=False)` using
-Python's default JSON formatting. A missing or mismatched checksum is
+Previous-result objects containing `channels` must have a valid `checksum`.
+Remove the top-level `checksum` key to get the payload, then serialize it with
+`json.dumps(payload, sort_keys=True, allow_nan=False)`. All other options use
+Python defaults: `separators=(', ', ': ')`, `ensure_ascii=True`, and
+`indent=None`; keys are sorted at every nesting level. Encode the resulting
+string as UTF-8 bytes and compute its SHA-256 hexadecimal digest. This is
+Python `json` serialization, not RFC 8785 / JCS canonicalization, and it is not
+byte-for-byte interoperable with JCS implementations (including number
+formatting, which follows Python `json`). A missing or mismatched checksum is
 `INVALID` (exit 2). For compatibility, `{}` and partial mappings such as
 `{"channel_b": {"streak": 2}}` remain accepted without a checksum; missing
 channels start at zero. These mappings have no integrity check. Checksums are
-not signatures: anyone who can edit a result can also recompute its checksum.
+tamper-evidence checks, not signatures: anyone who can edit a result can also
+recompute its checksum.
 
 Start in shadow with `continue-on-error: true`, observe results and calibrate
 your ranges before letting hard breaches fail the job. The example ranges are

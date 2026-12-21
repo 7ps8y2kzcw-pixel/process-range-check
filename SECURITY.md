@@ -13,8 +13,9 @@
 - Config and metrics are data. A hostile metrics file can at most produce
   a breach result or a parse error; it cannot execute code. Treat result
   files as untrusted input in downstream steps (parse JSON, never `eval`).
-- The checksum detects result tampering after the fact; it is not a
-  signature and proves nothing about who produced the metrics.
+- The checksum is a tamper-evidence check, not a signature; anyone who can
+  edit a result can also recompute it. It proves nothing about who produced
+  the metrics.
 
 ## Recommended use
 
