@@ -84,6 +84,46 @@ class DocsConsistency(unittest.TestCase):
             r"\bguaranteed (?:safe|reliable|support)\b",
         )
 
+    def test_dated_shadow_evidence_and_scope(self):
+        evidence = (ROOT / "docs/shadow-evidence.md").read_text(encoding="utf-8")
+        text = " ".join(evidence.split())
+        for statement in (
+            "fixture/contract shadow validations of the committed sanitised sample",
+            "not live monitoring of changing external conditions",
+            "not a real consumer deployment",
+            "not proof of production reliability, safety, false-positive rate or detection quality",
+            "Scheduled payload check",
+            "`examples/config.json` and `examples/metrics.json`",
+            "Each completed successfully, including the validation step.",
+        ):
+            with self.subTest(statement=statement):
+                self.assertIn(statement, text)
+        self.assertNotRegex(evidence, r"(?i)(?<!not )production-ready")
+        self.assertNotRegex(
+            evidence,
+            r"(?i)\b(?:proven|guaranteed|established)\s+"
+            r"(?:production\s+)?(?:reliability|safety|detection quality)\b",
+        )
+        runs = (
+            ("2026-12-20T20:11:14Z", "3a958cb241fa0c2c9232ff0f81c30fc38254ff35", "50674134104"),
+            ("2026-12-20T23:38:07Z", "620e229662b92089cbc4a066e4be913577b438c7", "50695799726"),
+            ("2026-12-21T02:43:02Z", "0870546bc1a7613ff447b65d7fbfc0b66ff32baa", "50716174751"),
+            ("2026-12-21T09:45:39Z", "cfba9c431d74bfd5ee7975ce4826d146b7c46aae", "50773126000"),
+        )
+        for date, sha, run in runs:
+            with self.subTest(run=run):
+                self.assertIn(
+                    f"| {date} | `{sha}` | Success | "
+                    "https://github.com/7ps8y2kzcw-pixel/process-range-check/"
+                    f"actions/runs/{run} |",
+                    evidence,
+                )
+        link = "[dated shadow evidence](docs/shadow-evidence.md)"
+        self.assertIn(link, self.readme.split("## Validation and limits", 1)[1])
+        checklist = (ROOT / "RELEASE_CHECKLIST.md").read_text(encoding="utf-8")
+        self.assertIn(link, checklist)
+        self.assertNotRegex(checklist, r"(?m)^- \[[xX]\]")
+
 
 if __name__ == "__main__":
     unittest.main()

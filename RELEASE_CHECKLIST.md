@@ -39,7 +39,8 @@ release or publication, abort instead; these actions are out of scope.
   Expected: each uses an actual full 40-character commit SHA, not a
   placeholder, branch or tag; record the SHA and confirm it identifies a
   reviewed, tested commit (`git cat-file -e '<SHA>^{commit}'`).
-- [ ] Inspect the release review's shadow evidence references. Expected:
+- [ ] Inspect the release review's shadow evidence references, including the
+  [dated shadow evidence](docs/shadow-evidence.md). Expected:
   dated links identify the runs, inputs and observed outcomes; they are
   labelled shadow and do not claim production reliability or proof. If
   evidence is unavailable, record a blocker rather than infer it.
