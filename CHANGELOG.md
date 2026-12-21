@@ -12,6 +12,8 @@
   invalid extra metrics, and breach streak increments and resets.
 - Added an offline calibration summary helper; mixed integer/float headroom
   precision is covered.
+- Calibration CLI sample files are now limited to 16 MiB; oversized input
+  exits INVALID (2) before decoding or parsing.
 - The offline conformance runner verifies the fixed expected outcomes,
   exit codes, state codes and streaks.
 

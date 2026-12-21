@@ -1,6 +1,10 @@
 import json, math, os, subprocess, sys, tempfile, unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import BytesIO, StringIO
+from types import SimpleNamespace
+from unittest.mock import patch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from calibration import summarize_samples
+from calibration import MAX_SAMPLES_BYTES, main, summarize_samples
 
 
 class CalibrationSummary(unittest.TestCase):
@@ -119,6 +123,66 @@ class CalibrationCli(unittest.TestCase):
                 self.assertNotEqual(process.returncode, 0)
                 self.assertEqual(process.stdout, "")
                 self.assertIn("error:", process.stderr)
+
+    def test_samples_file_size_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            samples_path = os.path.join(directory, "samples.json")
+            for size, accepted in ((MAX_SAMPLES_BYTES - 1, True),
+                                   (MAX_SAMPLES_BYTES, True),
+                                   (MAX_SAMPLES_BYTES + 1, False)):
+                with self.subTest(size=size):
+                    with open(samples_path, "wb") as samples_file:
+                        samples_file.write(b"[1]")
+                        remaining = size - 3
+                        while remaining:
+                            chunk_size = min(65536, remaining)
+                            samples_file.write(b" " * chunk_size)
+                            remaining -= chunk_size
+                    process = subprocess.run(
+                        [sys.executable,
+                         os.path.join(os.path.dirname(__file__), "..", "calibration.py"),
+                         "--samples", samples_path, "--ceiling", "5"],
+                        capture_output=True, text=True)
+                    if accepted:
+                        self.assertEqual(process.returncode, 0)
+                        self.assertEqual(json.loads(process.stdout)["count"], 1)
+                        self.assertEqual(process.stderr, "")
+                    else:
+                        self.assertEqual(process.returncode, 2)
+                        self.assertEqual(process.stdout, "")
+                        self.assertIn(str(MAX_SAMPLES_BYTES), process.stderr)
+                        self.assertIn(str(size), process.stderr)
+                        self.assertNotIn("Traceback", process.stderr)
+
+    def test_stream_reads_are_capped_at_limit_plus_one(self):
+        class TrackingStream(BytesIO):
+            def read(self, size=-1):
+                self.requested_size = size
+                return super().read(size)
+
+        for size, accepted in ((MAX_SAMPLES_BYTES - 1, True),
+                               (MAX_SAMPLES_BYTES, True),
+                               (MAX_SAMPLES_BYTES + 1, False)):
+            with self.subTest(size=size):
+                stream = TrackingStream(b"[1]" + b" " * (size - 3))
+                stdout, stderr = StringIO(), StringIO()
+                with patch("calibration.os.stat",
+                           return_value=SimpleNamespace(
+                               st_mode=0o010000, st_size=0)), \
+                        patch("calibration.open", return_value=stream, create=True), \
+                        redirect_stdout(stdout), redirect_stderr(stderr):
+                    result = main(["--samples", "stream", "--ceiling", "5"])
+                self.assertEqual(stream.requested_size, MAX_SAMPLES_BYTES + 1)
+                if accepted:
+                    self.assertEqual(result, 0)
+                    self.assertEqual(json.loads(stdout.getvalue())["count"], 1)
+                    self.assertEqual(stderr.getvalue(), "")
+                else:
+                    self.assertEqual(result, 2)
+                    self.assertEqual(stdout.getvalue(), "")
+                    self.assertIn(str(MAX_SAMPLES_BYTES), stderr.getvalue())
+                    self.assertIn(str(size), stderr.getvalue())
+                    self.assertNotIn("Traceback", stderr.getvalue())
 
 
 if __name__ == "__main__":
