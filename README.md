@@ -119,9 +119,10 @@ limitations and handling result files as untrusted input.
    `https://github.com/7ps8y2kzcw-pixel/process-range-check/commit/<SHA>`
    and compare the displayed full 40-character SHA character-for-character
    with the recorded SHA; confirm the commit contents match the intended
-   commit. For each SHA, record a trusted reviewed-history tip's full
-   40-character SHA from the merged PR or merge record and verify it
-   character-for-character against an independent trusted review record;
+   commit. Record one trusted reviewed-history tip's full 40-character SHA
+   from the merged PR or merge record for both the previous and candidate
+   SHAs, and verify it character-for-character against an independent trusted
+   review record;
    for example, use the merged PR's recorded merge commit or a maintainer
    review record separate from the page or clone being checked. Do not take
    the tip from the same untrusted commit page or clone being checked.
@@ -130,7 +131,8 @@ limitations and handling result files as untrusted input.
    URL is `https://github.com/7ps8y2kzcw-pixel/process-range-check.git`;
    accept an equivalent SSH form only if it identifies the same owner and
    repository exactly. Then fetch first with `git fetch origin`. Run
-   `git rev-parse --is-shallow-repository`; it must print `false`. To check
+   `git rev-parse --is-shallow-repository`; it must print `false`. The
+   `<reviewed-branch>` is the branch the trusted PR was merged into. To check
    freshness, compare the full SHA from
    `git ls-remote origin 'refs/heads/<reviewed-branch>'` with
    `git rev-parse --verify 'refs/remotes/origin/<reviewed-branch>^{commit}'`;
@@ -140,12 +142,16 @@ limitations and handling result files as untrusted input.
 
    For each recorded SHA, run `git rev-parse --verify '<SHA>^{commit}'`;
    its output must equal the recorded full SHA character-for-character.
-   Likewise, run `git rev-parse --verify '<reviewed-history-tip-SHA>^{commit}'`
-   for each trusted tip and compare its output character-for-character with
-   the recorded tip.
+   Likewise, run `git rev-parse --verify '<trusted-tip-SHA>^{commit}'` and
+   compare its output character-for-character with the recorded tip. Confirm
+   the trusted tip equals or is an ancestor of the verified
+   `origin/<reviewed-branch>` head by running
+   `git merge-base --is-ancestor '<trusted-tip-SHA>' 'refs/remotes/origin/<reviewed-branch>'`.
+   Exit 0 is required; exit 1 means not reachable, so stop; any other non-zero
+   exit means an error, so stop.
    Verify each commit is reachable from reviewed branch or PR history: run
-   `git merge-base --is-ancestor '<SHA>' '<reviewed-history-tip-SHA>'` for
-   each SHA against its trusted tip. Exit 0 means reachable; exit 1 means not
+   `git merge-base --is-ancestor '<SHA>' '<trusted-tip-SHA>'` for each SHA
+   against the same trusted tip. Exit 0 means reachable; exit 1 means not
    reachable, so stop; any other non-zero exit means an error, so stop. Both
    commands must exit 0. A resolving commit page alone is not proof of
    reviewed history. If either SHA, trusted tip, or its reachability cannot
