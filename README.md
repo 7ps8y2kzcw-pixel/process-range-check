@@ -111,19 +111,30 @@ limitations and handling result files as untrusted input.
 
 1. Before changing the pin, record the current full 40-character SHA as the
    previous SHA and record the candidate new full 40-character SHA. Never use
-   a branch, tag, or short SHA as the rollback target.
+   a branch, tag, or short SHA as the rollback target. Record the expected
+   outcome and exit code before the upgrade, using a previously verified
+   workflow result as the baseline.
 2. Verify both SHAs resolve to the intended commits before relying on them.
    For each SHA, inspect the repository's commit page at
    `https://github.com/7ps8y2kzcw-pixel/process-range-check/commit/<SHA>`
-   and confirm the full SHA and commit contents match the reviewed commit
-   you intended. If either cannot be verified, stop; do not upgrade or rely
-   on it for rollback.
+   and compare the displayed full 40-character SHA character-for-character
+   with the recorded SHA; confirm the commit contents match the intended
+   commit. Verify each commit is reachable from reviewed branch or PR history,
+   using a trusted reviewed history tip recorded from the reviewed merge or
+   PR. For example, in a full-history clone of this Action repository, run
+   `git merge-base --is-ancestor <SHA> <reviewed-history-tip-SHA>` for each
+   SHA; both commands must succeed. A resolving commit page alone is not proof
+   of reviewed history. If either SHA or its reachability cannot be verified,
+   stop; do not upgrade or rely on it for rollback.
 3. If rollback is needed, re-pin the Action's `uses:` line to exactly the
    recorded previous full SHA. Change nothing else in the same step; keep
-   config and metrics unchanged so the rollback is attributable.
-4. Re-run the workflow/job and confirm the expected outcome and exit
-   behaviour return. If they do not, stop and escalate rather than trying
-   random SHAs.
+   config and metrics unchanged so the rollback is attributable. Before
+   committing or running, inspect the diff and compare the SHA in the edited
+   `uses:` line character-for-character with the recorded previous full SHA.
+   If it differs, correct it and check again.
+4. Re-run the workflow/job and compare its outcome and exit code against the
+   recorded baseline. If the expected outcome and exit behaviour do not return,
+   stop and escalate rather than trying random SHAs.
 
 If there is no previous reviewed SHA, including when starting from the
 current unreleased state, disable or remove the Action step instead of
