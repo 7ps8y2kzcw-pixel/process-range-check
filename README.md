@@ -211,9 +211,10 @@ follow [`SECURITY.md`](SECURITY.md).
 - Each JSON input file is limited to 1 MiB (1,048,576 bytes).
 - Duplicate JSON object keys at any depth in config, metrics or previous-result
   files are `INVALID` (exit 2); previously the last value was silently used.
-- Current validation evidence comes from shadow testing. Reliability has
-  not yet been established. No claim of zero false positives or validated
-  swap-in detection is made.
+- See the [dated shadow evidence](docs/shadow-evidence.md) for scheduled
+  fixture/contract validation and its limits. Reliability has not yet been
+  established. No claim of zero false positives or validated swap-in detection
+  is made.
 
 ## Conformance corpus
 
