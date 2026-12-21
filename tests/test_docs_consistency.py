@@ -19,7 +19,10 @@ class DocsConsistency(unittest.TestCase):
                 self.assertIn("early / shadow-use only", document)
                 self.assertIn("latest release only", document)
                 self.assertIn("not production-ready", document.lower())
-                self.assertRegex(document.lower(), r"not (?:a )?safety-critical control")
+                self.assertRegex(
+                    document.lower(),
+                    r"not\s+(?:a\s+)?(?:>\s*)?safety-critical\s+control",
+                )
 
     def test_security_reporting_route_is_canonical(self):
         route = "https://github.com/7ps8y2kzcw-pixel/process-range-check/security/advisories/new"
@@ -34,11 +37,11 @@ class DocsConsistency(unittest.TestCase):
     def test_safe_use_and_support_boundary_are_stated(self):
         self.assertIn("full SHA", self.security)
         self.assertIn("full SHA", self.readme)
-        self.assertIn("permissions: contents: read", self.security)
-        self.assertIn("permissions: contents: read", self.readme)
+        self.assertRegex(self.security, r"permissions:\s+contents: read")
+        self.assertRegex(self.readme, r"permissions:\s+contents: read")
         self.assertIn("needs no secrets", self.security)
         self.assertIn("needs no secrets", self.readme)
-        self.assertIn("not a signature", self.security)
+        self.assertRegex(self.security, r"not a\s+signature")
         self.assertIn("not a signature", self.readme)
         self.assertIn("untrusted input", self.security)
         self.assertIn("untrusted input", self.readme)
