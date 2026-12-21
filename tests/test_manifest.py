@@ -31,9 +31,15 @@ class ManifestIntegrity(unittest.TestCase):
             "action.yml",
             "README.md",
             "SECURITY.md",
+            "SUPPORT.md",
             "CHANGELOG.md",
+            "LICENSE",
+            "NOTICE",
+            "RELEASE_CHECKLIST.md",
+            ".gitignore",
         }
-        for directory in ("examples", "tests"):
+        for directory in (".github/workflows", "conformance", "docs", "examples",
+                          "github/workflows", "tests"):
             required.update(
                 path.relative_to(ROOT).as_posix()
                 for path in (ROOT / directory).rglob("*")
