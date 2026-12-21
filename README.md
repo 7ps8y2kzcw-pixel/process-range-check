@@ -112,20 +112,21 @@ limitations and handling result files as untrusted input.
 1. Before changing the pin, record the current full 40-character SHA as the
    previous SHA and record the candidate new full 40-character SHA. Never use
    a branch, tag, or short SHA as the rollback target. Before the upgrade,
-   record the baseline run URL or identifier, outcome/conclusion, and exit
-   code from a previously verified workflow result.
+   record the baseline run URL or identifier, outcome/conclusion, exit code,
+   and full Action pin from a previously verified workflow run that used the
+   previous SHA.
 2. Verify both SHAs resolve to the intended commits before relying on them.
    For each SHA, inspect the repository's commit page at
    `https://github.com/7ps8y2kzcw-pixel/process-range-check/commit/<SHA>`
    and compare the displayed full 40-character SHA character-for-character
    with the recorded SHA; confirm the commit contents match the intended
    commit. Record one trusted reviewed-history tip's full 40-character SHA
-   from the merged PR or merge record for both the previous and candidate
-   SHAs, and verify it character-for-character against an independent trusted
-   review record;
-   for example, use the merged PR's recorded merge commit or a maintainer
+   from an independent trusted review record for both the previous and
+   candidate SHAs, and verify it character-for-character against that record.
+   For example, use the merged PR's recorded merge commit or a maintainer
    review record separate from the page or clone being checked. Do not take
-   the tip from the same untrusted commit page or clone being checked.
+   the tip from the same untrusted commit page or clone being checked. Confirm
+   the merged PR or review record covers each SHA; otherwise stop.
 
    In a full-history clone of this Action repository, confirm the `origin`
    URL is `https://github.com/7ps8y2kzcw-pixel/process-range-check.git`;
@@ -153,9 +154,16 @@ limitations and handling result files as untrusted input.
    `git merge-base --is-ancestor '<SHA>' '<trusted-tip-SHA>'` for each SHA
    against the same trusted tip. Exit 0 means reachable; exit 1 means not
    reachable, so stop; any other non-zero exit means an error, so stop. Both
-   commands must exit 0. A resolving commit page alone is not proof of
-   reviewed history. If either SHA, trusted tip, or its reachability cannot
-   be verified, stop; do not upgrade or rely on it for rollback.
+   commands must exit 0. Ancestor-of-tip proves only that a commit is
+   contained in history up to the reviewed tip, not that it was reviewed.
+   Freshness and ancestry checks confirm reachability only; the trusted tip
+   SHA itself must come from an independent record. A resolving commit page
+   alone is not proof of reviewed history. If either SHA, trusted tip, or its
+   reachability cannot be verified, stop; do not upgrade or rely on it for
+   rollback. If the previous SHA is not an ancestor of the single trusted tip,
+   including after divergence or a force-push, the procedure stops by design:
+   disable or remove the Action step, or obtain a new independently reviewed
+   record and repeat the checks. Do not invent a tip.
 3. If rollback is needed, re-pin the Action's `uses:` line to exactly the
    recorded previous full SHA. Change nothing else in the same step; keep
    config and metrics unchanged so the rollback is attributable. Before
