@@ -10,9 +10,9 @@ It runs entirely in your runner. No hosting, no account, no data leaves
 your repository, no subscription, no lock-in. Your config and results are
 yours.
 
-> Status: early / shadow use recommended. Thresholds are yours to
-> calibrate; example ranges are uncalibrated illustrations, not safety
-> claims. This is not a safety-critical control system.
+> Status: early / shadow-use only. Not production-ready and not a
+> safety-critical control. Thresholds are yours to calibrate; example
+> ranges are uncalibrated illustrations.
 
 ## How it works
 
@@ -56,8 +56,8 @@ yours.
 {"error_count": 0, "failed_tasks": 1, "stale_seconds": 42, "failed_requests": 0}
 ```
 
-3. Add the Action to your workflow. Replace `main` with a pinned full
-   commit SHA for production:
+3. Add the Action to your workflow and pin a commit from the latest release
+   by its full SHA:
 
 ```yaml
 permissions:
@@ -65,7 +65,7 @@ permissions:
 steps:
   - uses: actions/checkout@v4
   # ... your existing process writes metrics.json ...
-  - uses: 7ps8y2kzcw-pixel/process-range-check@main
+  - uses: 7ps8y2kzcw-pixel/process-range-check@<full-commit-SHA>
     with:
       config: range-check.json
       metrics: metrics.json
@@ -89,6 +89,10 @@ not signatures: anyone who can edit a result can also recompute its checksum.
 Start in shadow with `continue-on-error: true`, observe results and calibrate
 your ranges before letting hard breaches fail the job. The example ranges are
 uncalibrated illustrations.
+
+The Action needs no secrets; do not provide any. See
+[`SECURITY.md`](SECURITY.md) for security guidance, including checksum
+limitations and handling result files as untrusted input.
 
 ## Run locally
 
@@ -183,7 +187,10 @@ proprietary works.
 
 ## Security / support
 
-See `SECURITY.md` and `SUPPORT.md`.
+Supported version: latest release only. Support is best-effort with no SLA;
+forks are unsupported, and custom threshold tuning or workflow debugging are
+out of scope. See [`SUPPORT.md`](SUPPORT.md). For vulnerability reporting,
+follow [`SECURITY.md`](SECURITY.md).
 
 ## Validation and limits
 
@@ -198,9 +205,9 @@ See `SECURITY.md` and `SUPPORT.md`.
 - Each JSON input file is limited to 1 MiB (1,048,576 bytes).
 - Duplicate JSON object keys at any depth in config, metrics or previous-result
   files are `INVALID` (exit 2); previously the last value was silently used.
-- Current validation evidence comes from shadow testing. Production
-  reliability has not yet been established. No claim of zero false
-  positives or validated swap-in detection is made.
+- Current validation evidence comes from shadow testing. Reliability has
+  not yet been established. No claim of zero false positives or validated
+  swap-in detection is made.
 
 ## Conformance corpus
 

@@ -27,8 +27,8 @@ class ReadmeQuickstart(unittest.TestCase):
         self.assertEqual(validate(config, metrics)["outcome"], "PASS")
         quickstart = " ".join(quickstart.split())
         for text in (
-            "7ps8y2kzcw-pixel/process-range-check@main",
-            "pinned full commit SHA",
+            "7ps8y2kzcw-pixel/process-range-check@<full-commit-SHA>",
+            "full SHA",
             "`PASS` (exit 0)",
             "`BREACH` (exit 1",
             "`INVALID` (exit 2",
