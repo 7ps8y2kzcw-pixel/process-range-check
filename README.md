@@ -56,8 +56,9 @@ yours.
 {"error_count": 0, "failed_tasks": 1, "stale_seconds": 42, "failed_requests": 0}
 ```
 
-3. Add the Action to your workflow and pin a commit from the latest release
-   by its full SHA:
+3. Add the Action to your workflow, pinned to the following reviewed commit
+   by its full SHA. This pin does not claim a release or tag, and it does not
+   imply that the commit is production-ready or the latest code:
 
 ```yaml
 permissions:
@@ -65,11 +66,17 @@ permissions:
 steps:
   - uses: actions/checkout@v4
   # ... your existing process writes metrics.json ...
-  - uses: 7ps8y2kzcw-pixel/process-range-check@<full-commit-SHA>
+  - uses: 7ps8y2kzcw-pixel/process-range-check@003a3fc48338398227cf437bba0a3788d089d6c5
     with:
       config: range-check.json
       metrics: metrics.json
 ```
+
+The README cannot contain the SHA of the merge commit that introduces this
+README change itself, so this pin may lag a docs-only merge. Update it in a
+follow-up reviewed change to the then-current reviewed `main` or release
+commit. Before merging that update, verify that the full SHA resolves to the
+intended commit. Never use a branch or short SHA in this example.
 
 The result is printed and written to `range-check-result.json`: `PASS`
 (exit 0), `BREACH` (exit 1, hard channel out of range), `INVALID` (exit 2,
