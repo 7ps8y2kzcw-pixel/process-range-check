@@ -36,6 +36,10 @@ for exploitable flaws; do not open a public issue. The maintainer must
 enable or verify private vulnerability reporting for this repository; its
 availability has not been confirmed. No bug bounty is offered.
 
+## Support
+
+For the support boundary, see [SUPPORT.md](SUPPORT.md).
+
 ## Update 2026-12-20
 - Action inputs are passed through environment variables, never interpolated
   into the shell script, so hostile filenames cannot inject commands.

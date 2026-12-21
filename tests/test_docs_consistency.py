@@ -30,6 +30,7 @@ class DocsConsistency(unittest.TestCase):
         self.assertNotIn(route, self.support + self.readme)
         self.assertIn("[SECURITY.md](SECURITY.md)", self.support)
         self.assertIn("[`SECURITY.md`](SECURITY.md)", self.readme)
+        self.assertIn("[SUPPORT.md](SUPPORT.md)", self.security)
         self.assertIn("availability has not been confirmed", self.security)
         self.assertNotIn("Until a public repository exists", self.security)
         self.assertIn("non-security bugs", self.support)
