@@ -162,6 +162,7 @@ class DocsConsistency(unittest.TestCase):
             "The fetch itself must exit 0; if it exits non-zero, stop before any "
             "freshness comparison, because a remote-tracking ref left over from an "
             "earlier fetch could otherwise resolve and look fresh.",
+            "This exit-0 requirement applies equally to the explicit-refspec fetch above.",
             "Run `git rev-parse --is-shallow-repository`; it must print `false`.",
             "The `<reviewed-branch>` is the branch the trusted PR was merged into.",
             "To check freshness, compare the full SHA from "
