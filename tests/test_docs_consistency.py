@@ -12,6 +12,42 @@ class DocsConsistency(unittest.TestCase):
         cls.security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
         cls.support = (ROOT / "SUPPORT.md").read_text(encoding="utf-8")
         cls.readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        cls.changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+
+    def test_unreleased_010_changelog_contract(self):
+        sections = re.split(r"(?m)^## ", self.changelog)
+        self.assertGreater(len(sections), 2)
+        heading, _, entry = sections[1].partition("\n")
+        self.assertEqual(heading, "0.1.0 (unreleased)")
+        text = " ".join(entry.split())
+        for statement in (
+            "Version 0.1.0 is not released, tagged, or published.",
+            "early / shadow-use only, not production-ready",
+            "Four-channel predetermined range check",
+            "PASS, BREACH, INVALID and ERROR have exit codes 0, 1, 2 and 3",
+            "A missing required metric is INVALID, never a pass",
+            "Strict config validation requires `config_version`, explicit units and ordered ranges",
+            "unknown keys and duplicate metrics are rejected, with no silent correction",
+            "Duplicate JSON keys at any depth in validator config, metrics or previous-result files are INVALID",
+            "UTF-8 without a leading BOM",
+            "Validator JSON inputs are limited to 1 MiB per file",
+            "calibration sample files are limited to 16 MiB",
+            "Huge integers that cannot be represented as finite numbers, non-finite numbers and other invalid inputs are INVALID without coercion",
+            "Full previous-result objects with `channels` require a matching checksum",
+            "legacy empty and channel-to-streak mappings remain accepted",
+            "checksum is tamper-evidence, not a signature",
+            "Python JSON serialization documented in the [README](README.md), not RFC 8785 / JCS",
+            "offline calibration helper and conformance corpus",
+            "fixture/contract validation only, not a real consumer deployment or production proof",
+        ):
+            with self.subTest(statement=statement):
+                self.assertIn(statement, text)
+        self.assertNotRegex(text, r"(?i)(?<!not )production-ready")
+        self.assertNotRegex(
+            text,
+            r"(?i)\b(?:0\.1\.0|this version|it)\s+"
+            r"(?:is|was|has been)\s+(?:released|tagged|published)\b",
+        )
 
     def test_status_and_supported_version_agree(self):
         for document in (self.security, self.support, self.readme):
